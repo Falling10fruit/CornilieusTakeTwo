@@ -101,9 +101,12 @@ fn is_clicked(this_id:u32) -> MouseClick {
 ) { if (global_id.x >= arrayLength(&tiles)) { return; }
 
     let mouse_idx = get_mouse_tile_idx();
-    let index = EncodeMorton2(index_to_coord(global_id.x));
+    let tile_pos = index_to_coord(global_id.x);
+    let index = EncodeMorton2(tile_pos);
+
     var this_tile = tiles[index];
     if (this_tile >> 31 == 0u) {
+        // covered
         if (mouse_idx == index) {
             if ((mouse & 3u) == 3u) {
                 tiles[index] ^= (1u << 29);
@@ -116,18 +119,25 @@ fn is_clicked(this_id:u32) -> MouseClick {
         }
     }
 
+    // uncovered
     if (this_tile >> 30 == 3u) {
         game |= 1u;
         return;
     }
 
-    let this_count = this_tile & 0xFFu;
+    let this_count = this_tile & 0xFu;
     if (mouse_idx == index) {
         if ((mouse & 1u) == 1u) {
+            var surrounding_tiles:array<u32, 8>;
+            var count = 0u;
             for (var i = 0u; i < 8; i++) {
-
+                let tile = tiles[EncodeMorton2(vec2u(vec2i(tile_pos) + surrounding_tile_offsets[i]))];
+                surrounding_tiles[i] = tile;
+                count += u32(((tile >> 30) & 1u) == 1u);
+            }
+            if (count == this_count) {
+                for ()
             }
         }
     }
-
 }
