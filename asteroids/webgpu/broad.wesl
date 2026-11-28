@@ -1,10 +1,13 @@
 import package::misc;
 
+enable subgroups;
+
 @group(0) @binding(0) var<storage, read_write> player:vec4u;
 @group(0) @binding(1) var<storage, read_write> asteroids:array<vec4u>;
 @group(0) @binding(2) var<storage, read_write> chunk_offsets:array<u32>;
 
 @group(1) @binding(0) var<storage, read_write> collision_pair_prefix:array<u32>;
+@group(2) @binding(0) var<storage, read_write> prefix_global:array<u32>;
 
 @compute @workgroup_size(256) fn broad_count(
     @builtin(global_invocation_id) global_id:vec3u
@@ -33,10 +36,74 @@ import package::misc;
     collision_pair_prefix[global_id.x] = check_count;
 }
 
-@compute @workgroup_size(256) fn broad_prefix(
-    @builtin(global_invocation_id) global_id:vec3u,
-    @builtin(num_subgroups) num_subgroups:u32
-) { if (global_id.x > arrayLength(&collision_pair_prefix)) { return; }
+var<workgroup> subgroup_totals:array<u32, 16>;
 
-    
+@compute @workgroup_size(256) fn broad_prefix_count(
+    @builtin(workgroup_id) workgroup_id:vec3u,
+    @builtin(subgroup_id) subgroup_id:u32,
+    @builtin(subgroup_invocation_id) sub_id:u32,
+    @builtin(subgroup_size) subgroup_size:u32,
+    @builtin(num_subgroups) num_subgroups:u32
+) {
+    let start_index = workgroup_id.x * 256* 16 + subgroup_id * subgroup_size * 16;
+    if (start_index >= arrayLength(&collision_pair_prefix)) { return; }
+
+    let leader_id = subgroup_size - 1;
+    var total = 0u;
+    for (var i = 0u; i < 16; i++) {
+        let index = start_index + sub_id + i * subgroup_size;
+        let this_count = collision_pair_prefix[index];
+
+        let this_prefix = subgroupExclusiveAdd(this_count) + total;
+        if (sub_id == leader_id) {
+            total = this_prefix + this_count;
+        }
+        total = subgroupShuffle(total, leader_id);
+    }
+
+    if (subgroupElect()) {subgroup_totals[subgroup_id] = total;}
+    workgroupBarrier();
+
+    if (subgroup_id != 0) { return; }
+
+    var workgroup_total:u32;
+    workgroup_total = subgroupAdd(select(0u,subgroup_totals[sub_id], sub_id < num_subgroups));
+    if (subgroupElect()) { prefix_global[workgroup_id.x] = workgroup_total; }
+}
+
+@compute @workgroup_size(256) fn broad_prefix_global(
+    @builtin(workgroup_id) workgroup_id:vec3u,
+    @builtin(subgroup_id) subgroup_id:u32,
+    @builtin(subgroup_invocation_id) sub_id:u32,
+    @builtin(subgroup_size) subgroup_size:u32,
+    @builtin(num_subgroups) num_subgroups:u32
+) {
+    let start_index = workgroup_id.x * 256* 16 + subgroup_id * subgroup_size * 16;
+    if (start_index >= arrayLength(&prefix_global)) { return; }
+
+    var this_offsets:array<u32, 16>;
+
+    let leader_id = subgroup_size - 1;
+    var total = 0u;
+    for (var i = 0u; i < 16; i++) {
+        let index = start_index + sub_id + i * subgroup_size;
+        let this_count = prefix_global[index];
+
+        let this_prefix = subgroupExclusiveAdd(this_count) + total;
+        this_offsets[i] = this_prefix;
+        if (sub_id == leader_id) {
+            total = this_prefix + this_count;
+        }
+        total = subgroupShuffle(total, leader_id);
+    }
+
+    if (subgroupElect()) { subgroup_totals[subgroup_id] = total; }
+    workgroupBarrier();
+
+    var subgroup_prefix = subgroupExclusiveAdd(select(0u, subgroup_totals[sub_id], sub_id < num_subgroups));
+    var this_subgroup_offset = subgroupShuffle(subgroup_prefix, subgroup_id);
+
+    for (var i = 0u; i < 16u; i++) {
+        prefix_global =
+    }
 }
