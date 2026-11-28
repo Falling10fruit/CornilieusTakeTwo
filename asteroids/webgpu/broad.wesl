@@ -100,10 +100,10 @@ var<workgroup> subgroup_totals:array<u32, 16>;
     if (subgroupElect()) { subgroup_totals[subgroup_id] = total; }
     workgroupBarrier();
 
-    var subgroup_prefix = subgroupExclusiveAdd(select(0u, subgroup_totals[sub_id], sub_id < num_subgroups));
-    var this_subgroup_offset = subgroupShuffle(subgroup_prefix, subgroup_id);
-
+    let subgroup_offset =  subgroupAdd(select(0u, subgroup_totals[sub_id], sub_id < subgroup_id));
     for (var i = 0u; i < 16u; i++) {
-        prefix_global =
+        prefix_global[start_index + sub_id + i * subgroup_size] = subgroup_offset + this_offsets[i];
     }
 }
+
+@compute @workgrup
