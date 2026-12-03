@@ -4,7 +4,7 @@ function create_gpu_objects(device:GPUDevice, ctx:GPUCanvasContext) {
     window.compute = {
         timing: create_timing_objects(device),
         debug: create_debug_objects(device),
-        minesweeper: create_minesweeper_objects(device)
+        asteroids: create_asteroid_objects(device)
     }
     
     // so its bind group can use any resource
@@ -58,22 +58,30 @@ function create_debug_objects(device:GPUDevice) {
     }
 }
 
-function create_minesweeper_objects(device:GPUDevice) {
-    const tiles_buffer = device.createBuffer({
-        label: `tiles buffer`,
-        size: window.grid.max_height * window.grid.max_width * 4,
+function create_asteroid_objects(device:GPUDevice) {
+    const player_buffer = device.createBuffer({
+        label: `player buffer`,
+        size: 4 * 4,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC
     });
 
-    const grid_dimensions_buffer = device.createBuffer({
-        label: `grid dimensions buffer`,
-        size: 32,
+    const asteroids_buffer = device.createBuffer({
+        label: `asteroids buffer`,
+        size: window.NO_OF_ASTEROIDS * 4 * 4,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_SRC
     });
 
-    const mouse_pos_buffer = device.createBuffer({
+    const chunk_offsets_buffer = device.createBuffer({
         label: `mouse position buffer`,
-        size: 2 * 4,
+        size: window.NO_OF_ASTEROIDS * 4,
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_SRC
+    });
+
+    const entity_json_processed = process_entity_json();
+
+    const chunk_offsets_buffer = device.createBuffer({
+        label: `mouse position buffer`,
+        size: window.NO_OF_ASTEROIDS * 4,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_SRC
     });
 

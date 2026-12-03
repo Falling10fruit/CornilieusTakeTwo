@@ -11,10 +11,9 @@ import { encode_pipelines_to_pass, return_compute_pipelines } from './ts/compute
 import { return_render_pipeline, render_grid } from './ts/render.ts';
 
 const canvas = document.getElementById("canvas") as HTMLCanvasElement;
-canvas.width = 64 * 3;
-canvas.height = 36 * 3;
+const { device, ctx } = await get_gpu(canvas);
 
-const { device, ctx } = await get_gpu();
+window.NO_OF_ASTEROIDS = 2**20;
 create_gpu_objects(device, ctx);
 track_mouse(device);
 

@@ -4,7 +4,7 @@ import { requestWeslDevice } from "wesl";
  * @async
  * 
  * Implementation at {@link get_gpu}.ts*/
-async function get_gpu () {
+async function get_gpu (canvas:HTMLCanvasElement) {
     if (!navigator.gpu) { console.error({
         title: "WebGPU is not supported in this browser",
         message: "you should never see this error"
@@ -28,8 +28,7 @@ async function get_gpu () {
         if (e.reason !== "destroyed") get_gpu();
     });
 
-    const ctx = (document.getElementById("canvas") as HTMLCanvasElement)
-        .getContext("webgpu") as GPUCanvasContext;
+    const ctx = canvas.getContext("webgpu") as GPUCanvasContext;
     ctx.configure({
         device: device,
         format: navigator.gpu.getPreferredCanvasFormat(),

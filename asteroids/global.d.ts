@@ -9,12 +9,8 @@ declare global {
     }
 
     interface Window {
-        minesweeper: {
-            /** If the level is generated yet (generates during first click) */
-            generated:boolean;
-        }
+        NO_OF_ASTEROIDS:number;
 
-        
         mouse: {
             down:boolean;
             /** 0: left | 1 right
@@ -22,22 +18,6 @@ declare global {
             */
             button:number;
             pos:{x:number,y:number}
-        }
-        
-        grid: {
-            viewport_padding: 50;
-
-            max_width:number;
-            max_height: number;
-
-            width:number;
-            height:number;
-            square_len:number;
-            size:{x:number, y:number};
-            top_left:{x:number, y:number};
-
-
-            no_of_tiles:number;
         }
 
         compute: {
@@ -58,23 +38,59 @@ declare global {
                 buffer: GPUBuffer;
             };
 
-            minesweeper: {
-                tiles_buffer:GPUBuffer;
-                /**
-                 * ```wgsl
-                 * struct Grid {
-                 *     dimensions:vec2u,
-                 *     square_len:u32,
-                 *     grid_size:vec2u,
-                 *     grid_top_left:vec2u
-                 * }
+            asteroids: {
+                /** @group(0) @binding(0) var<storage, read_write> player:vec4u;
                  * ```
-                 */
-                grid_dimensions_buffer:GPUBuffer;
-                mouse_pos_buffer:GPUBuffer;
+                 * status   |           chunk
+                 * 01010101 | 01010101 01010101 01010101 (x)
+                 * x pos    y pos    x vel    y vel
+                 * 01010101 01010101 01010101 01010101 (y)
+                 * rotation          rotation vel
+                 * 01010101 01010101 01010101 01010101 (z)
+                 * parent id                  |entity type
+                 * 01010101 01010101 01010101 | 01010101 (w)
+                 *
+                 * status bits:
+                 * player only:     recoil cycle   health left | dies
+                 * 010                  10              10     |  1
+                 * ```
+                */
+                player_buffer:GPUBuffer
+                /** @group(0) @binding(1) var<storage, read_write> asteroids:array<vec4u>;
+                 * ```
+                 * status   |           chunk
+                 * 01010101 | 01010101 01010101 01010101 (x)
+                 * x pos    y pos    x vel    y vel
+                 * 01010101 01010101 01010101 01010101 (y)
+                 * rotation          rotation vel
+                 * 01010101 01010101 01010101 01010101 (z)
+                 * parent id                  |entity type
+                 * 01010101 01010101 01010101 | 01010101 (w)
+                 *
+                 * status bits:
+                 * player only:     recoil cycle   health left | dies
+                 * 010                  10              10     |  1
+                 * ```
+                */
+                asteroids_buffer:GPUBuffer
+                /** @group(0) @binding(2) var<storage, read_write> chunk_offsets:array<u32>; */
+                chunk_offsets_buffer:GPUBuffer
+                /** @group(0) @binding(3) var<storage, read> entity_data:array<u32>;
+                 * ```
+                 * first bound index          | bounds count
+                 * 01010101 01010101 01010101 |   01010101 (entity_data)
+                 *                                       | node count
+                 * 01010101 01010101 01010101            | 01010101 (bound data)
+                 * y_pos (f16)      x_pos (f16)
+                 * 0101010101010101 0101010101010101 (node data)
+                 * ```
+                */
+                entity_data_buffer:GPUBuffer
 
-                bind_group_layout:GPUBindGroupLayout;
-                bind_group:GPUBindGroup;
+                /** @group(1) @binding(0) var<storage, read_write> collision_pair_prefix:array<u32>; */
+                collision_pair_prefix_buffer:GPUBuffer
+                /** @group(2) @binding(0) var<storage, read_write> prefix_global:array<u32>; */
+                prefix_global_buffer:GPUBuffer
             }
         }
         
