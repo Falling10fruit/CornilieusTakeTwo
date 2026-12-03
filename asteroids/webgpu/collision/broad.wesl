@@ -2,13 +2,17 @@ import package::misc;
 
 enable subgroups;
 
-@group(0) @binding(0) var<storage, read_write> player:vec4u;
-@group(0) @binding(1) var<storage, read_write> asteroids:array<vec4u>;
-@group(0) @binding(2) var<storage, read_write> chunk_offsets:array<u32>;
-@group(0) @binding(3) var<storage, read> entity_data:array<u32>;
+@group(0) @binding(0) var<storage, read_write> debug:u32;
 
-@group(1) @binding(0) var<storage, read_write> collision_pair_prefix:array<u32>;
-@group(2) @binding(0) var<storage, read_write> prefix_global:array<u32>;
+@group(1) @binding(0) var<storage, read_write> player:vec4u;
+@group(1) @binding(1) var<storage, read_write> asteroids:array<vec4u>;
+@group(1) @binding(2) var<storage, read_write> chunk_offsets:array<u32>;
+@group(1) @binding(3) var<storage, read> entity_data:array<u32>;
+
+@group(2) @binding(0) var<storage, read_write> collision_pair_prefix:array<u32>;
+
+@group(3) @binding(0) var<storage, read_write> prefix_global:array<u32>;
+@group(3) @binding(1) var<storage, read_write> entity_aabb:array<u32>;
 
 @compute @workgroup_size(256) fn broad_count(
     @builtin(global_invocation_id) global_id:vec3u
@@ -105,7 +109,7 @@ var<workgroup> subgroup_totals:array<u32, 16>;
     }
 }
 
-@compute @workgrup(256) fn broad_prefix(
+@compute @workgroup(256) fn broad_prefix(
     @builtin(workgroup_id) workgroup_id:vec3u,
     @builtin(subgroup_id) subgroup_id:u32,
     @builtin(subgroup_invocation_id) sub_id:u32,

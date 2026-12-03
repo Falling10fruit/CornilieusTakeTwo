@@ -1,4 +1,4 @@
-import process_entity_json from "./return_entity_data";
+import process_entity_json from "./json_processing/return_entity_data";
 
 const QUERY_SET_COUNT = 2;
 

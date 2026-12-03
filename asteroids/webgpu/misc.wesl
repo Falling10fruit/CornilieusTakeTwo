@@ -1,5 +1,3 @@
-import package::broad;
-
 override WORLD_CHUNK_WIDTH:u32 = 400;
 override WORLD_CHUNK_HEIGHT:u32 = 400;
 
@@ -31,8 +29,8 @@ fn coord_to_idx(coord:vec2i) -> u32 { return u32(coord.x) + u32(coord.y) * WORLD
 
 //     first bound index      | bounds count
 // 01010101 01010101 01010101 |   01010101 (entity_data)
-// first node idx offset from last bound | node count
-//       01010101 01010101 01010101      | 01010101 (bound data)
+// first node idx from last bound | node count
+// 01010101 01010101 01010101     | 01010101 (bound data)
 //   y_pos (f16)       x_pos (f16)
 // 0101010101010101 0101010101010101 (node data)
 
@@ -47,7 +45,7 @@ fn soething(entity_data: ptr<private, array<u32>>, entity_type_idx:u32) {
 
         let node_count = bound_info & 0xFFu;
         for (var node_id = 0u; node_id < node_count; node_id++) {
-            let node_info = entity_data[first_bound_idx + bound_id + bounds_count + node_id];
+            let node_info = entity_data[first_bound_idx + bound_id + bounds_count + first_node_idx_offset + node_id];
             let pos = unpack2x16float(node_info);
         }
     }

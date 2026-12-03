@@ -1,13 +1,6 @@
-import entity_data from "./../misc/entity_data.json";
+import entity_data from "../../misc/entity_data.json";
 
-interface EntityJSONProcessed {
-    colliders: {
-        entity_data_buffer_size:number;
-        entity_data_buffer_data:ArrayBuffer;
-    }
-}
-
-export default function process_entity_json():EntityJSONProcessed {
+self.onmessage = () => {
     let data_size = 0;
     let memory_offsets:Array<number> = [];
     entity_data.colliders.forEach((entity, index) => {
@@ -27,11 +20,11 @@ export default function process_entity_json():EntityJSONProcessed {
 
         memory_offsets.push(data_size - index - 1);
     });
-    
+
     let entity_data_array = new ArrayBuffer(data_size);
     let u32_view = new Uint32Array(entity_data_array);
     let f16_view = new Float16Array(entity_data_array);
-    
+
     entity_data.colliders.forEach((entity, entity_index) => {
         let first_bound_offset = memory_offsets[entity_index] + entity_data.colliders.length;
         u32_view[entity_index] =
@@ -49,10 +42,8 @@ export default function process_entity_json():EntityJSONProcessed {
         });
     });
 
-    return {
-        colliders: {
-            entity_data_buffer_size: data_size,
-            entity_data_buffer_data: entity_data_array
-        }
-    }
+    self.postMessage({
+        size: data_size,
+        data: entity_data_array
+    });
 }

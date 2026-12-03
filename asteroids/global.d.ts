@@ -49,23 +49,29 @@ declare global {
          * ```
          * first bound index          | bounds count
          * 01010101 01010101 01010101 |   01010101 (entity_data)
-         *                                       | node count
-         * 01010101 01010101 01010101            | 01010101 (bound data)
+         * first node idx from last bound | node count
+         * 010101010101 010101010101      | 01010101 (bound data)
          * y_pos (f16)      x_pos (f16)
          * 0101010101010101 0101010101010101 (node data)
          * ```
         */
         entity_data_buffer:GPUBuffer
+        bind_group_layout:GPUBindGroupLayout;
+        bind_group:GPUBindGroup;
     }
 
     interface asteroids_bind_group_1 {
         /** @group(1) @binding(0) var<storage, read_write> collision_pair_prefix:array<u32>; */
-        collision_pair_prefix_buffer:GPUBuffer
+        collision_pair_prefix_buffer:GPUBuffer;
+        bind_group_layout:GPUBindGroupLayout;
+        bind_group:GPUBindGroup;
     }
 
     interface asteroids_bind_group_2 {
         /** @group(2) @binding(0) var<storage, read_write> prefix_global:array<u32>; */
-        prefix_global_buffer:GPUBuffer
+        prefix_global_buffer:GPUBuffer;
+        bind_group_layout:GPUBindGroupLayout;
+        bind_group:GPUBindGroup;
     }
 
     interface Window {
