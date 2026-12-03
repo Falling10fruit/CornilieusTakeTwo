@@ -8,6 +8,66 @@ declare global {
         bind_group: GPUBindGroup
     }
 
+    interface asteroids_bind_group_0 {
+        /** @group(0) @binding(0) var<storage, read_write> player:vec4u;
+         * ```
+         * status   |           chunk
+         * 01010101 | 01010101 01010101 01010101 (x)
+         * x pos    y pos    x vel    y vel
+         * 01010101 01010101 01010101 01010101 (y)
+         * rotation          rotation vel
+         * 01010101 01010101 01010101 01010101 (z)
+         * parent id                  |entity type
+         * 01010101 01010101 01010101 | 01010101 (w)
+         *
+         * status bits:
+         * player only:     recoil cycle   health left | dies
+         * 010                  10              10     |  1
+         * ```
+        */
+        player_buffer:GPUBuffer,
+        /** @group(0) @binding(1) var<storage, read_write> asteroids:array<vec4u>;
+         * ```
+         * status   |           chunk
+         * 01010101 | 01010101 01010101 01010101 (x)
+         * x pos    y pos    x vel    y vel
+         * 01010101 01010101 01010101 01010101 (y)
+         * rotation          rotation vel
+         * 01010101 01010101 01010101 01010101 (z)
+         * parent id                  |entity type
+         * 01010101 01010101 01010101 | 01010101 (w)
+         *
+         * status bits:
+         * player only:     recoil cycle   health left | dies
+         * 010                  10              10     |  1
+         * ```
+        */
+        asteroids_buffer:GPUBuffer,
+        /** @group(0) @binding(2) var<storage, read_write> chunk_offsets:array<u32>; */
+        chunk_offsets_buffer:GPUBuffer,
+        /** @group(0) @binding(3) var<storage, read> entity_data:array<u32>;
+         * ```
+         * first bound index          | bounds count
+         * 01010101 01010101 01010101 |   01010101 (entity_data)
+         *                                       | node count
+         * 01010101 01010101 01010101            | 01010101 (bound data)
+         * y_pos (f16)      x_pos (f16)
+         * 0101010101010101 0101010101010101 (node data)
+         * ```
+        */
+        entity_data_buffer:GPUBuffer
+    }
+
+    interface asteroids_bind_group_1 {
+        /** @group(1) @binding(0) var<storage, read_write> collision_pair_prefix:array<u32>; */
+        collision_pair_prefix_buffer:GPUBuffer
+    }
+
+    interface asteroids_bind_group_2 {
+        /** @group(2) @binding(0) var<storage, read_write> prefix_global:array<u32>; */
+        prefix_global_buffer:GPUBuffer
+    }
+
     interface Window {
         NO_OF_ASTEROIDS:number;
 
@@ -38,60 +98,12 @@ declare global {
                 buffer: GPUBuffer;
             };
 
-            asteroids: {
-                /** @group(0) @binding(0) var<storage, read_write> player:vec4u;
-                 * ```
-                 * status   |           chunk
-                 * 01010101 | 01010101 01010101 01010101 (x)
-                 * x pos    y pos    x vel    y vel
-                 * 01010101 01010101 01010101 01010101 (y)
-                 * rotation          rotation vel
-                 * 01010101 01010101 01010101 01010101 (z)
-                 * parent id                  |entity type
-                 * 01010101 01010101 01010101 | 01010101 (w)
-                 *
-                 * status bits:
-                 * player only:     recoil cycle   health left | dies
-                 * 010                  10              10     |  1
-                 * ```
-                */
-                player_buffer:GPUBuffer
-                /** @group(0) @binding(1) var<storage, read_write> asteroids:array<vec4u>;
-                 * ```
-                 * status   |           chunk
-                 * 01010101 | 01010101 01010101 01010101 (x)
-                 * x pos    y pos    x vel    y vel
-                 * 01010101 01010101 01010101 01010101 (y)
-                 * rotation          rotation vel
-                 * 01010101 01010101 01010101 01010101 (z)
-                 * parent id                  |entity type
-                 * 01010101 01010101 01010101 | 01010101 (w)
-                 *
-                 * status bits:
-                 * player only:     recoil cycle   health left | dies
-                 * 010                  10              10     |  1
-                 * ```
-                */
-                asteroids_buffer:GPUBuffer
-                /** @group(0) @binding(2) var<storage, read_write> chunk_offsets:array<u32>; */
-                chunk_offsets_buffer:GPUBuffer
-                /** @group(0) @binding(3) var<storage, read> entity_data:array<u32>;
-                 * ```
-                 * first bound index          | bounds count
-                 * 01010101 01010101 01010101 |   01010101 (entity_data)
-                 *                                       | node count
-                 * 01010101 01010101 01010101            | 01010101 (bound data)
-                 * y_pos (f16)      x_pos (f16)
-                 * 0101010101010101 0101010101010101 (node data)
-                 * ```
-                */
-                entity_data_buffer:GPUBuffer
-
-                /** @group(1) @binding(0) var<storage, read_write> collision_pair_prefix:array<u32>; */
-                collision_pair_prefix_buffer:GPUBuffer
-                /** @group(2) @binding(0) var<storage, read_write> prefix_global:array<u32>; */
-                prefix_global_buffer:GPUBuffer
-            }
+            asteroids: [
+                asteroids_bind_group_0,
+                asteroids_bind_group_1,
+                asteroids_bind_group_2,
+            ]
+            
         }
         
         render: {

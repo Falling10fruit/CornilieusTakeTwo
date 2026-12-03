@@ -1,3 +1,5 @@
+import process_entity_json from "./return_entity_data";
+
 const QUERY_SET_COUNT = 2;
 
 function create_gpu_objects(device:GPUDevice, ctx:GPUCanvasContext) {
@@ -58,7 +60,19 @@ function create_debug_objects(device:GPUDevice) {
     }
 }
 
-function create_asteroid_objects(device:GPUDevice) {
+function create_asteroid_objects(device:GPUDevice):[
+    asteroids_bind_group_0,
+    asteroids_bind_group_1,
+    asteroids_bind_group_2,
+] {
+    return [
+        create_asteroid_objects_group_0(device),
+        create_asteroid_objects_group_1(device),
+        create_asteroid_objects_group_2(device),
+    ];
+}
+
+function create_asteroid_objects_group_0(device:GPUDevice) {
     const player_buffer = device.createBuffer({
         label: `player buffer`,
         size: 4 * 4,
@@ -78,36 +92,83 @@ function create_asteroid_objects(device:GPUDevice) {
     });
 
     const entity_json_processed = process_entity_json();
-
-    const chunk_offsets_buffer = device.createBuffer({
+    const entity_data_buffer = device.createBuffer({
         label: `mouse position buffer`,
-        size: window.NO_OF_ASTEROIDS * 4,
-        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_SRC
+        size: entity_json_processed.colliders.entity_data_buffer_size * 4,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC
     });
+    device.queue.writeBuffer(entity_data_buffer, 0, entity_json_processed.colliders.entity_data_buffer_data);
 
     const bind_group_layout = device.createBindGroupLayout({
-        label: `minesweeper bind group layout`,
+        label: `asteroids bind group layout`,
         entries: [
             { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
-            { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: "uniform" } },
-            { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: "uniform" } },
+            { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
+            { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
+            { binding: 3, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
         ]
     });
 
     return {
-        tiles_buffer,
-        grid_dimensions_buffer,
-        mouse_pos_buffer,
+        player_buffer,
+        asteroids_buffer,
+        chunk_offsets_buffer,
+        entity_data_buffer,
 
         bind_group_layout,
         bind_group: device.createBindGroup({
             label: `minesweeper bind group`,
             layout: bind_group_layout,
             entries: [
-                { binding: 0, resource: { buffer: tiles_buffer } },
-                { binding: 1, resource: { buffer: mouse_pos_buffer } },
-                { binding: 2, resource: { buffer: mouse_pos_buffer } }
+                { binding: 0, resource: { buffer: player_buffer } },
+                { binding: 1, resource: { buffer: asteroids_buffer } },
+                { binding: 2, resource: { buffer: chunk_offsets_buffer } },
+                { binding: 3, resource: { buffer: entity_data_buffer } }
             ]
+        })
+    }
+}
+
+function create_asteroid_objects_group_1(device:GPUDevice) {
+    const collision_pair_prefix_buffer = device.createBuffer({
+        label: "collision pairs prefix buffer",
+        size: 4,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC
+    });
+    const bind_group_layout = device.createBindGroupLayout({
+        label: "collision pairs prefix bind group layout",
+        entries: [ { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } }]
+    });
+
+    return {
+        collision_pair_prefix_buffer,
+        bind_group_layout,
+        bind_group: device.createBindGroup({
+            label: `collision pairs prefix bind group`,
+            layout: bind_group_layout,
+            entries: [{ binding: 0, resource: { buffer: collision_pair_prefix_buffer } }]
+        })
+    }
+}
+
+function create_asteroid_objects_group_2(device:GPUDevice) {
+    const prefix_global_buffer = device.createBuffer({
+        label: "collision pairs prefix buffer",
+        size: 4,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC
+    });
+    const bind_group_layout = device.createBindGroupLayout({
+        label: "collision pairs prefix bind group layout",
+        entries: [ { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } }]
+    });
+
+    return {
+        prefix_global_buffer,
+        bind_group_layout,
+        bind_group: device.createBindGroup({
+            label: `collision pairs prefix bind group`,
+            layout: bind_group_layout,
+            entries: [{ binding: 0, resource: { buffer: prefix_global_buffer } }]
         })
     }
 }
@@ -142,7 +203,7 @@ function create_render_objects(device:GPUDevice, ctx:GPUCanvasContext) {
             layout: bind_group_layout,
             entries: [
                 { binding: 0, resource: { buffer: viewport_buffer } },
-                { binding: 1, resource: { buffer: window.compute.minesweeper.tiles_buffer } },
+                { binding: 1, resource: { buffer: window.compute.asteroids[0].asteroids_buffer } },
             ]
         })
     }

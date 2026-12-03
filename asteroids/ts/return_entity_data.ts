@@ -1,13 +1,13 @@
 import entity_data from "./../misc/entity_data.json";
 
-interface ReturnRecord {
+interface EntityJSONProcessed {
     colliders: {
         entity_data_buffer_size:number;
         entity_data_buffer_data:ArrayBuffer;
     }
 }
 
-export default function process_entity_json():ReturnRecord {
+export default function process_entity_json():EntityJSONProcessed {
     let data_size = 0;
     let memory_offsets:Array<number> = [];
     entity_data.colliders.forEach((entity, index) => {
