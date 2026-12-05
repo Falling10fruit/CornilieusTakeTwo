@@ -7,14 +7,15 @@ override WORLD_CHUNK_HEIGHT:u32 = 400;
 // 01010101 01010101 01010101 01010101 (y)
 //      rotation       rotation vel
 // 01010101 01010101 01010101 01010101 (z)
-//          parent id         |entity type
+//          parent id         | entity type
 // 01010101 01010101 01010101 | 01010101 (w)
 
 // status bits:
 // player only:     recoil cycle   health left | dies
 //               010    10              10     |  1
 
-fn get_chunk(vec:vec4u) -> u32 { return vec.x & 0xFFFFFFu; } 
+fn get_chunk(vec:vec4u) -> u32 { return vec.x & 0xFFFFFFu; }
+fn get_id(vec:vec4u) -> u32 { return vec.z & 0xFFu; }
 
 var<private> surround_offsets:u32 = 0xA9864210u;
 fn offset_vec(i:u32) -> vec2i {
@@ -31,10 +32,10 @@ fn coord_to_idx(coord:vec2i) -> u32 { return u32(coord.x) + u32(coord.y) * WORLD
 // 01010101 01010101 01010101 |   01010101 (entity_data)
 // first node idx from last bound | node count
 // 01010101 01010101 01010101     | 01010101 (bound data)
-//   y_pos (f16)       x_pos (f16)
+//   s_pos (f16)       y_pos (f16)
 // 0101010101010101 0101010101010101 (node data)
 
-fn soething(entity_data: ptr<private, array<u32>>, entity_type_idx:u32) {
+fn soething(entity_data: ptr<storage, array<u32>>, entity_type_idx:u32) {
     let entity_bounds_info = entity_data[entity_type_idx];
     let first_bound_idx = entity_bounds_info >> 8;
 

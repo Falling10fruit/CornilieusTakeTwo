@@ -34,7 +34,7 @@ async function collider_entity_data():Promise<BufferInfo> {
 
         worker.onmessage = (e) => {
             res(e.data);
-            worker.terminate();
+            worker.terminate(); 
         }
     })
 }

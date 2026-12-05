@@ -34,7 +34,7 @@ declare global {
          * 01010101 01010101 01010101 01010101 (y)
          * rotation          rotation vel
          * 01010101 01010101 01010101 01010101 (z)
-         * parent id                  |entity type
+         * parent id                  | entity type
          * 01010101 01010101 01010101 | 01010101 (w)
          *
          * status bits:
