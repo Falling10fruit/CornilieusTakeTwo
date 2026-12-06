@@ -43,3 +43,9 @@ fn pcg_hash(input:u32) -> u32 {
     let word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
     return (word >> 22u) ^ word;
 }
+
+// collision pair info diagram
+// this id
+// 01010101 01010101 01010101 01010101 (x)
+// other bound id   this bound id   other id
+// 0101           | 0101          | 01010101 01010101 01010101 (y)
