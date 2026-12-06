@@ -10,7 +10,7 @@ enable subgroups;
 @group(1) @binding(3) var<storage, read> entity_data:array<u32>;
 
 @group(2) @binding(0) var<storage, read_write> collision_pair_prefix:array<u32>;
-@group(2) @binding(1) var<storage, read_write> collision_pair_indicies:array<u32>;
+@group(2) @binding(1) var<storage, read_write> collision_pair_indicies:array<vec2u>;
 
 @group(3) @binding(0) var<storage, read_write> prefix_global:array<u32>;
 @group(3) @binding(1) var<storage, read> entity_widths:array<u32>;
@@ -37,7 +37,6 @@ fn get_pos_diff_sqrd(incident:vec4u, exterior:vec4u) -> f32 {
     return get_dist_sqrd(dist_sqrd_vec);
 }
 
-// total space needed: 1 (for incident colliding entity id) + incident_bounds_count * exterior_bounds_count (per collision pair)
 @compute @workgroup_size(256) fn broad_count(
     @builtin(global_invocation_id) global_id:vec3u
 ) { if (global_id.x >= arrayLength(&asteroids)) { return; }
@@ -48,7 +47,7 @@ fn get_pos_diff_sqrd(incident:vec4u, exterior:vec4u) -> f32 {
 
     let is_player_near = check_broad(this_vector, player);
     let against_player_bounds = misc::get_bounds_count(&entity_data, player) * this_bounds_count;
-    var check_count = 1 + select(0u, against_player_bounds, is_player_near);
+    var check_count = select(0u, against_player_bounds, is_player_near);
 
     for (var i = 0u; i < 4; i++) {
         let chunk_index = misc::coord_to_idx(misc::idx_to_coord(this_chunk) + misc::offset_vec(i));
@@ -183,18 +182,16 @@ var<private> rolling_index:u32;
         global_id.x == arrayLength(&asteroids) - 1u
     );
 
-    if (rolling_index < index_limit) {
-        collision_pair_indicies[rolling_index] = global_id.x;
-        rolling_index += 1;
-    } else { return; }
-
     let this_vector = asteroids[global_id.x];
     let this_chunk = misc::get_chunk(this_vector);
     let this_bounds_count = misc::get_bounds_count(&entity_data, this_vector);
 
     if (check_broad(this_vector, player)) {
         let player_bounds_count = misc::get_bounds_count(&entity_data, player);
-        load_collision_pair_index(0x00FFFFFFu, this_bounds_count, player_bounds_count);
+        load_collision_pair_index(
+            global_id.x, 0x00FFFFFFu,
+            this_bounds_count, player_bounds_count
+        );
         if (rolling_index >= index_limit) { return; }
     }
     
@@ -208,7 +205,10 @@ var<private> rolling_index:u32;
 
             if (check_broad(this_vector, other_vec)) {
                 let other_bounds_count = misc::get_bounds_count(&entity_data, other_vec);
-                load_collision_pair_index(index, this_bounds_count, other_bounds_count);
+                load_collision_pair_index(
+                    global_id.x, index,
+                    this_bounds_count, other_bounds_count
+                );
                 if (rolling_index >= index_limit) { return; }
             }
         }
@@ -219,16 +219,23 @@ var<private> rolling_index:u32;
 
         if (check_broad(this_vector, other_vec)) {
             let other_bounds_count = misc::get_bounds_count(&entity_data, other_vec);
-            load_collision_pair_index(index, this_bounds_count, other_bounds_count);
+            load_collision_pair_index(
+                global_id.x, index,
+                this_bounds_count, other_bounds_count
+            );
             if (rolling_index >= index_limit) { return; }
         }
     }
 }
 
-fn load_collision_pair_index(new_index:u32, this_bounds_count:u32, other_bounds_count:u32) {
+fn load_collision_pair_index(this_id:u32, new_index:u32, this_bounds_count:u32, other_bounds_count:u32) {
     for (var this_bound_idx = 0u; this_bound_idx < this_bounds_count; this_bound_idx++) {
         for (var other_bound_idx = 0u; other_bound_idx < other_bounds_count; other_bound_idx++) {
-            collision_pair_indicies[rolling_index] = new_index + (this_bound_idx << 24) + (other_bound_idx << 28);
+            collision_pair_indicies[rolling_index] = vec2u(
+                this_id,
+                new_index + (this_bound_idx << 24) + (other_bound_idx << 28)
+            );
+            
             rolling_index++;
         }
     }

@@ -35,6 +35,7 @@ fn load_nodes(entity_type:u32, nodes_array:ptr<private, array<u32, 16>>) {
     @builtin(global_invocation_id) global_id:vec3u
 ) { if (global_id.x >= arrayLength(&asteroids)) { return; }
 
+    load_nodes()
 
     let ran_dir = misc::pcg_hash(global_id.x) & 0xFFFFu;
 
