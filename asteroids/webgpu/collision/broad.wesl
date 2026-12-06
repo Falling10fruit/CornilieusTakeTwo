@@ -10,14 +10,14 @@ enable subgroups;
 @group(1) @binding(3) var<storage, read> entity_data:array<u32>;
 
 @group(2) @binding(0) var<storage, read_write> collision_pair_prefix:array<u32>;
-@group(2) @binding(1) var<storage, read_write> collision_pair_indicies:array<u32>; // 0xFFFFFFFFu means player (so change it when you make player be part of entities)
+@group(2) @binding(1) var<storage, read_write> collision_pair_indicies:array<u32>;
 
 @group(3) @binding(0) var<storage, read_write> prefix_global:array<u32>;
 @group(3) @binding(1) var<storage, read> entity_widths:array<u32>;
 
 fn check_broad(incident:vec4u, exterior:vec4u) -> bool {
-    let incident_width = entity_widths[misc::get_id(incident)];
-    let exterior_width = entity_widths[misc::get_id(exterior)];
+    let incident_width = entity_widths[misc::get_type(incident)];
+    let exterior_width = entity_widths[misc::get_type(exterior)];
     return f32(incident_width + exterior_width) > get_pos_diff_sqrd(incident, exterior);
 }
 
@@ -37,14 +37,19 @@ fn get_pos_diff_sqrd(incident:vec4u, exterior:vec4u) -> f32 {
     return get_dist_sqrd(dist_sqrd_vec);
 }
 
+// total space needed: 1 (for incident colliding entity id) + incident_bounds_count * exterior_bounds_count (per collision pair)
 @compute @workgroup_size(256) fn broad_count(
     @builtin(global_invocation_id) global_id:vec3u
 ) { if (global_id.x >= arrayLength(&asteroids)) { return; }
 
     let this_vector = asteroids[global_id.x];
     let this_chunk = misc::get_chunk(this_vector);
+    let this_bounds_count = misc::get_bounds_count(&entity_data, this_vector);
 
-    var check_count = u32(check_broad(this_vector, player));
+    let is_player_near = check_broad(this_vector, player);
+    let against_player_bounds = misc::get_bounds_count(&entity_data, player) * this_bounds_count;
+    var check_count = 1 + select(0u, against_player_bounds, is_player_near);
+
     for (var i = 0u; i < 4; i++) {
         let chunk_index = misc::coord_to_idx(misc::idx_to_coord(this_chunk) + misc::offset_vec(i));
         
@@ -58,10 +63,11 @@ fn get_pos_diff_sqrd(incident:vec4u, exterior:vec4u) -> f32 {
 
     for (var index = chunk_offsets[this_chunk]; index < global_id.x; index++) {
         let other_vec = asteroids[index];
-        check_count += u32(check_broad(this_vector, other_vec));
+        let other_bounds_count = entity_data[misc::get_type(other_vec)] & 0xFu;
+        check_count += select(0u, other_bounds_count * this_bounds_count, check_broad(this_vector, other_vec));
     }
                          
-    collision_pair_prefix[global_id.x] = check_count;
+    collision_pair_prefix[global_id.x] = select(0u, check_count, check_count > 1);
 }
 
 var<workgroup> subgroup_totals:array<u32, 16>;
@@ -169,12 +175,28 @@ var<private> rolling_index:u32;
 @compute @workgroup(256) fn broad_load(
     @builtin(global_invocation_id) global_id:vec3u
 ) { if (global_id.x >= arrayLength(&asteroids)) { return; }
+
     rolling_index = collision_pair_prefix[global_id.x];
+    let index_limit = select(
+        1u << 24,
+        collision_pair_prefix[global_id.x + 1],
+        global_id.x == arrayLength(&asteroids) - 1u
+    );
+
+    if (rolling_index < index_limit) {
+        collision_pair_indicies[rolling_index] = global_id.x;
+        rolling_index += 1;
+    } else { return; }
 
     let this_vector = asteroids[global_id.x];
     let this_chunk = misc::get_chunk(this_vector);
+    let this_bounds_count = misc::get_bounds_count(&entity_data, this_vector);
 
-    if (check_broad(this_vector, player)) { load_collision_pair_index(0xFFFFFFFFu); }
+    if (check_broad(this_vector, player)) {
+        let player_bounds_count = misc::get_bounds_count(&entity_data, player);
+        load_collision_pair_index(0x00FFFFFFu, this_bounds_count, player_bounds_count);
+        if (rolling_index >= index_limit) { return; }
+    }
     
     for (var i = 0u; i < 4; i++) {
         let chunk_index = misc::coord_to_idx(misc::idx_to_coord(this_chunk) + misc::offset_vec(i));
@@ -183,14 +205,31 @@ var<private> rolling_index:u32;
         let chunk_end = chunk_offsets[chunk_index + 1];
         for (var index = chunk_start; index < chunk_end; index++) {
             let other_vec = asteroids[index];
-            if (check_broad(this_vector, other_vec)) { load_collision_pair_index(index); }
+
+            if (check_broad(this_vector, other_vec)) {
+                let other_bounds_count = misc::get_bounds_count(&entity_data, other_vec);
+                load_collision_pair_index(index, this_bounds_count, other_bounds_count);
+                if (rolling_index >= index_limit) { return; }
+            }
         }
     }
 
     for (var index = chunk_offsets[this_chunk]; index < global_id.x; index++) {
         let other_vec = asteroids[index];
-        if (check_broad(this_vector, other_vec)) { load_collision_pair_index(index); }
+
+        if (check_broad(this_vector, other_vec)) {
+            let other_bounds_count = misc::get_bounds_count(&entity_data, other_vec);
+            load_collision_pair_index(index, this_bounds_count, other_bounds_count);
+            if (rolling_index >= index_limit) { return; }
+        }
     }
 }
 
-fn load_collision_pair_index(new_index:u32) { collision_pair_indicies[rolling_index] = new_index; rolling_index++; }
+fn load_collision_pair_index(new_index:u32, this_bounds_count:u32, other_bounds_count:u32) {
+    for (var this_bound_idx = 0u; this_bound_idx < this_bounds_count; this_bound_idx++) {
+        for (var other_bound_idx = 0u; other_bound_idx < other_bounds_count; other_bound_idx++) {
+            collision_pair_indicies[rolling_index] = new_index + (this_bound_idx << 24) + (other_bound_idx << 28);
+            rolling_index++;
+        }
+    }
+}
