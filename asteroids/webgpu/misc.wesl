@@ -35,7 +35,7 @@ fn coord_to_idx(coord:vec2i) -> u32 { return u32(coord.x) + u32(coord.y) * WORLD
 // x_pos (f16)      y_pos (f16)
 // 0101010101010101 0101010101010101 (node data)
 
-fn get_bounds_count(entity_data: ptr<storage, array<u32>>, vec: vec4u) -> u32 { return entity_data[get_id(vec)] & 0xFu; }
+fn get_bounds_count(entity_data: ptr<storage, array<u32>>, vec: vec4u) -> u32 { return entity_data[get_type(vec)] & 0xFu; }
 
 // https://www.reedbeta.com/blog/hash-functions-for-gpu-rendering/
 fn pcg_hash(input:u32) -> u32 {

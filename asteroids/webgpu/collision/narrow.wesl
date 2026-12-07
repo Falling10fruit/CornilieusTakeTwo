@@ -64,22 +64,50 @@ fn load_nodes(entity_type:u32, bound_id:u32, nodes_array:ptr<function, array<u32
     let bound_0 = get_bound_info(pair_info.x);
     let bound_1 = get_bound_info(pair_info.y);
 
-    let ran_norm = f32(misc::pcg_hash(global_id.x) >> 1)/f32(1u << 31);
-    let ran_dir = ran_norm * 2 * 3.1415926535;
+    //          point 3  point 2  point 1
+    // 01010101 01010101 01010101 01010101
+    var triangle = 0u;
 
+    let rand_norm = f32(misc::pcg_hash(global_id.x) >> 1)/f32(1u << 31);
+    let rand_dir = rand_norm * 2 * 3.1415926535;
+
+    let edge_0 = support(rand_dir, bound_0, bound_1);
+    let edge_1 = support(-rand_dir, bound_0, bound_1);
+
+    let perp_dir = 
+    let edge_2 = suppor
 }
 
-fn support(dir_rad:f32, bound:Bound) -> u32 {
-    let dir_vec = vec2f(cos(dir_rad), sin(dir_rad));
+struct Support {
+    verts: u32,
+    point: vec2f
+}
+fn support(dir:f32, bound_0:Bound, bound_1:Bound) -> Support {
+    let dir_vec = vec2f(cos(dir), sin(dir));
+    let vert_0 = peak_vert(dir_vec, bound_0);
+    let vert_1 = peak_vert(-dir_vec, bound_1);
+    return Support(
+        vert_0.idx + (vert_1.idx << 4),
+        vert_1.pos - vert_0.pos
+    );
+}
 
+struct Vertex {
+    idx: u32,
+    pos: vec2f
+}
+fn peak_vert(dir_vec:vec2f, bound:Bound) -> Vertex {
     var point_idx = 0u;
-    let this_dot = dot(dir_vec, unpack2x16float(bound.nodes[point_idx]));
+    let this_pos = get_translated_node(bound.nodes, point_idx, dir_vec);
+    let this_dot = dot(dir_vec, this_pos);
     
     point_idx = shift_idx(point_idx, bound.nodes_count, 1);
-    let ascend_dot = dot(dir_vec, unpack2x16float(bound.nodes[point_idx]));
+    let ascend_pos = get_translated_node(bound.nodes, point_idx, dir_vec);
+    let ascend_dot = dot(dir_vec, ascend_pos);
 
     point_idx = shift_idx(point_idx, bound.nodes_count, -2);
-    let descend_dot = dot(dir_vec, unpack2x16float(bound.nodes[point_idx]));
+    let descend_pos = get_translated_node(bound.nodes, point_idx, dir_vec);
+    let descend_dot = dot(dir_vec, descend_pos);
 
     var slope = 0;
     if (ascend_dot > this_dot) {
@@ -87,17 +115,20 @@ fn support(dir_rad:f32, bound:Bound) -> u32 {
         point_idx = shift_idx(point_idx, bound.nodes_count, 2);
     } else if (descend_dot > this_dot) {
         slope = -1;
-    } else { return 0; } 
+    } else { return Vertex(0, this_pos); } 
     
-    var curr_dot = dot(dir_vec, unpack2x16float(bound.nodes[point_idx]));
+    var curr_pos = get_translated_node(bound.nodes, point_idx, dir_vec);
+    var curr_dot = dot(dir_vec, curr_pos);
     for (var i = 1u; i < bound.nodes_count/2; i++) {
         point_idx = shift_idx(point_idx, bound.nodes_count, slope);
-        let new_dot = dot(dir_vec, unpack2x16float(bound.nodes[point_idx]));
+        curr_pos = get_translated_node(bound.nodes, point_idx, dir_vec);
+        let new_dot = dot(dir_vec, curr_pos);
 
         if (new_dot < curr_dot) { break; }
         curr_dot = new_dot;
     }
-    return point_idx;
+
+    return Vertex(point_idx, curr_pos);
 }
 
 fn shift_idx(curr_index:u32, size:u32, shift:i32) -> u32 {
@@ -106,4 +137,10 @@ fn shift_idx(curr_index:u32, size:u32, shift:i32) -> u32 {
     return u32((shifted + i_size) % i_size);
 }
 
-fn get_translated_node()
+fn get_translated_node(nodes_array:array<u32, 16>, node_index:u32, rot_vec:vec2f) -> vec2f {
+    let node = unpack2x16float(nodes_array[node_index]);
+    return vec2f(
+        node.x * rot_vec.x - node.y * rot_vec.y,
+        node.x * rot_vec.y + node.y * rot_vec.x
+    );
+}
