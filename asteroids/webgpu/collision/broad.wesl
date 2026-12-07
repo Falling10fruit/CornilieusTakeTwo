@@ -232,8 +232,8 @@ fn load_collision_pair_index(this_id:u32, new_index:u32, this_bounds_count:u32, 
     for (var this_bound_idx = 0u; this_bound_idx < this_bounds_count; this_bound_idx++) {
         for (var other_bound_idx = 0u; other_bound_idx < other_bounds_count; other_bound_idx++) {
             collision_pair_indicies[rolling_index] = vec2u(
-                this_id,
-                new_index + (this_bound_idx << 24) + (other_bound_idx << 28)
+                this_id + (this_bound_idx << 24),
+                new_index + (other_bound_idx << 24)
             );
             
             rolling_index++;

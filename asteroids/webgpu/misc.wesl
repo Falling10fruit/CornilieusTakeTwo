@@ -45,7 +45,7 @@ fn pcg_hash(input:u32) -> u32 {
 }
 
 // collision pair info diagram
-// this id
-// 01010101 01010101 01010101 01010101 (x)
-// other bound id   this bound id   other id
-// 0101           | 0101          | 01010101 01010101 01010101 (y)
+// this bound id    this id
+// 01010101       | 01010101 01010101 01010101 (x)
+// other bound id   other id
+// 01010101       | 01010101 01010101 01010101 (y)
