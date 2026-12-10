@@ -36,6 +36,7 @@ fn update_avg(pos:vec2f) {
         collision_pair_indicies[index][0],
         &asteroids, &entity_data
     );
+    let this_bounds_count = misc::get_bounds_count_from_entity_data(entity_data[this_bound.entity_type]);
     var this_vec = asteroids[this_bound.entity_id];
     let this_pos = vec2f(misc::get_pos(this_vec));
 
@@ -44,6 +45,7 @@ fn update_avg(pos:vec2f) {
             collision_pair_indicies[index][1],
             &asteroids, &entity_data
         );
+        let other_bounds_count = misc::get_bounds_count_from_entity_data(entity_data[other_bound.entity_type]);
         var other_vec = select(
             asteroids[other_bound.entity_id], player,
             other_bound.entity_id == 0xFFFFFFu
@@ -54,18 +56,20 @@ fn update_avg(pos:vec2f) {
         let norm = vec2f(other_pos - this_pos);
         let vel_reflected = other_vel + 2 * reflection_bump(other_vel, norm);
         misc::set_vel(&other_vec, vec2u(vel_reflected));
-
         misc::set_vec(
             other_vec, index,
             &player, &asteroids
         );
 
         update_avg(other_pos);
-
-        
+        index += this_bounds_count * other_bounds_count;
     }
 
     let this_vel = vec2f(misc::get_vel(this_vec));
+    let norm = vec2f(this_pos - avg_other_pos);
+    let vel_reflected = this_vel + 2 * reflection_bump(this_vel, norm);
+    misc::set_vel(&this_vec, vec2u(vel_reflected));
+    asteroids[this_bound.entity_id] = this_vec;
 }
 
 // https://www.geogebra.org/calculator/e3xr7tuy
