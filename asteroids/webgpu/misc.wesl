@@ -49,3 +49,10 @@ fn pcg_hash(input:u32) -> u32 {
 // 01010101       | 01010101 01010101 01010101 (x)
 // other bound id   other id
 // 01010101       | 01010101 01010101 01010101 (y)
+
+fn cross2d(a: vec2f, b: vec2f) -> f32 { return a.x * b.y - a.y * b.x; }
+fn cross2d_vec_scalar(a: vec2f, b: f32) -> vec2f { return vec2f(b * a.y, -b * a.x); }
+fn perp_vec(base:vec2f, dir:vec2f) -> vec2f { return cross2d_vec_scalar(base,cross2d(base, dir)); }
+
+
+fn edge_dist(edge_vec:vec2f, point:vec2f) -> f32 { return dot(edge_vec, point)/length(edge_vec); }

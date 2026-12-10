@@ -57,33 +57,24 @@ fn load_nodes(entity_type:u32, bound_id:u32, nodes_array:ptr<function, array<u32
     return node_count;
 }
 
-@compute @workgroup(256) fn gjk_time(
-    @builtin(global_invocation_id) global_id:vec3u
-) { if (global_id.x >= arrayLength(&asteroids)) { return; }
-    let pair_info = collision_pair_indicies[global_id.x];
-    let bound_0 = get_bound_info(pair_info.x);
-    let bound_1 = get_bound_info(pair_info.y);
+// special thanks to Reducible: https://www.youtube.com/watch?v=ajv46BSqcK4
+fn vornoi_check(point_c:vec2f, point_b:vec2f, point_a:vec2f) -> bool {
+    let delta_ab = point_b - point_a;
+    let delta_ac = point_c - point_a;
 
-    //          point 3  point 2  point 1
-    // 01010101 01010101 01010101 01010101
-    var triangle = 0u;
+    let normal_ab = misc::perp_vec(delta_ab, -delta_ac);
+    if (dot(normal_ab, point_a) > 0) { return false; }
+    let normal_ac = misc::perp_vec(delta_ac, -delta_ab);
+    if (dot(normal_ac, point_a) > 0) { return false; }
 
-    let rand_norm = f32(misc::pcg_hash(global_id.x) >> 1)/f32(1u << 31);
-    let rand_dir = rand_norm * 2 * 3.1415926535;
-
-    let edge_0 = support(rand_dir, bound_0, bound_1);
-    let edge_1 = support(-rand_dir, bound_0, bound_1);
-
-    let perp_dir = 
-    let edge_2 = suppor
+    return true;
 }
 
 struct Support {
     verts: u32,
     point: vec2f
 }
-fn support(dir:f32, bound_0:Bound, bound_1:Bound) -> Support {
-    let dir_vec = vec2f(cos(dir), sin(dir));
+fn support(dir_vec:vec2f, bound_0:Bound, bound_1:Bound) -> Support {
     let vert_0 = peak_vert(dir_vec, bound_0);
     let vert_1 = peak_vert(-dir_vec, bound_1);
     return Support(
@@ -143,4 +134,73 @@ fn get_translated_node(nodes_array:array<u32, 16>, node_index:u32, rot_vec:vec2f
         node.x * rot_vec.x - node.y * rot_vec.y,
         node.x * rot_vec.y + node.y * rot_vec.x
     );
+}
+
+const other_points_idx:array<array<u32, 2>, 3> = array(
+    array(1u, 2u),
+    array(2u, 0u),
+    array(0u, 1u)
+);
+struct ClosestEdge {
+    normal:vec2f,
+    idx_to_replace:u32
+}
+fn get_closest_edge(a_idx:u32, triangle:ptr<function, array<Support, 3>>) -> ClosestEdge {
+    let point_a = triangle[a_idx].point;
+    let point_b = triangle[other_points_idx[a_idx][0]].point;
+    let point_c = triangle[other_points_idx[a_idx][1]].point;
+
+    let delta_ab = point_b - point_a;
+    let delta_ac = point_c - point_a;
+    // pretty sure that ab is never the closest to the origin
+    let normal_ab = misc::perp_vec(delta_ab, -delta_ac);
+    if (dot(normal_ab, point_a) < 0) { return ClosestEdge(normal_ab, other_points_idx[a_idx][0]); }
+    let normal_ac = misc::perp_vec(delta_ac, -delta_ab);
+    if (dot(normal_ac, point_a) < 0) { return ClosestEdge(normal_ac, other_points_idx[a_idx][1]); }
+}
+
+// YOGA I DON'T ACTUALLY KNOW WHAT WILL HAPPEN IF THEY DO OR DO NOT PASS THE CHECK MAKE IT ACTUALLY DO SOMETHING
+@compute @workgroup(256) fn gjk_time(
+    @builtin(global_invocation_id) global_id:vec3u
+) { if (global_id.x >= arrayLength(&asteroids)) { return; }
+    let pair_info = collision_pair_indicies[global_id.x];
+    let bound_0 = get_bound_info(pair_info.x);
+    let bound_1 = get_bound_info(pair_info.y);
+    var triangle:array<Support, 3>;
+
+    let rand_norm = f32(misc::pcg_hash(global_id.x) >> 1)/f32(1u << 31);
+    let rand_dir = rand_norm * 2 * 3.1415926535;
+
+    let dir_vec_0 = vec2f(cos(rand_dir), sin(rand_dir));
+    let support_0 = support( dir_vec_0, bound_0, bound_1);
+    let support_1 = support(-dir_vec_0, bound_0, bound_1);
+
+    if (dot(support_1.point, -dir_vec_0) < 0.0) { return; }
+
+    let delta_01 = support_1.point - support_0.point;
+    let perp_dir_vec =  misc::perp_vec(delta_01, -support_0.point);
+    let support_2 = support(perp_dir_vec, bound_0, bound_1);
+
+    if (dot(support_2.point, -perp_dir_vec) < 0.0) { return; }
+
+    var a_idx = 2u;
+    for (var i = 0u; i < 20; i++) {
+        let closest_edge_info = get_closest_edge(a_idx, &triangle);
+
+        let new_support = support(closest_edge_info.normal, bound_0, bound_1);
+        let b_verts = triangle[other_points_idx[a_idx][0]].verts;
+        let c_verts = triangle[other_points_idx[a_idx][1]].verts;
+        if (new_support.verts == b_verts || new_support.verts == c_verts) {}
+
+        a_idx = closest_edge_info.idx_to_replace;
+        triangle[a_idx] = new_support;
+
+        if (vornoi_check(
+            triangle[a_idx].point,
+            triangle[other_points_idx[a_idx][0]].point,
+            triangle[other_points_idx[a_idx][1]].point,
+        )) {
+            
+        }
+    }
 }
