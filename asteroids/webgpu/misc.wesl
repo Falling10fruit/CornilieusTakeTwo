@@ -14,8 +14,33 @@ override WORLD_CHUNK_HEIGHT:u32 = 400;
 // player only: [recoil cycle] [health left    |     dies
 //                     01           01      01 |  0   1
 
+fn set_vec(
+    vec:vec4u, id:u32,
+    player:ptr<storage, vec4u, read_write>,
+    entities:ptr<storage, array<vec4u>, read_write>
+) {
+    if (id == 0xFFFFFFu) { *player = vec; }
+    else { (*entities)[id] = vec; }
+}
+
 fn get_chunk(vec:vec4u) -> u32 { return vec.x & 0xFFFFFFu; }
 fn get_type(vec:vec4u) -> u32 { return vec.z & 0xFFu; }
+fn get_pos(vec:vec4u) -> vec2u {
+    let chunk = get_chunk(vec);
+    let chunk_x = chunk / WORLD_CHUNK_WIDTH;
+    let chunk_y = chunk % WORLD_CHUNK_WIDTH;
+    let pos = unpack4xU8(vec.y).xy;
+
+    return vec2u(
+        pos.x + (chunk_x << 8),
+        pos.y + (chunk_y << 8)
+    );
+}
+fn get_vel(vec:vec4u) -> vec2i { return unpack4xI8(vec.y).zw; }
+fn set_vel(vec:ptr<function, vec4u>, vel:vec2u) {
+    (*vec).y &= 0xFFFF0000u;
+    (*vec).y += (vel.x << 8) + vel.y;
+}
 
 var<private> surround_offsets:u32 = 0xA9864210u;
 fn offset_vec(i:u32) -> vec2i {
@@ -38,6 +63,60 @@ fn coord_to_idx(coord:vec2i) -> u32 { return u32(coord.x) + u32(coord.y) * WORLD
 fn get_bounds_count(entity_data: ptr<storage, array<u32>>, vec: vec4u) -> u32 { return get_bounds_count_from_entity_data(entity_data[get_type(vec)]); }
 fn get_bounds_count_from_entity_data(data:u32) -> u32 { return data & 0xFu; }
 
+struct Bound {
+    entity_id:u32,
+    entity_type:u32,
+    id:u32,
+    rot:f32,
+    nodes_count:u32,
+    nodes:array<u32, 16>
+}
+fn get_bound_info(
+    collider_info:u32,
+    entities:ptr<storage, array<vec4u>, read_write>,
+    entity_data:ptr<storage, array<u32>>
+) -> Bound {
+    let entity_id = collider_info & 0xFFFFFFFFFu;
+    let entity_vec = (*entities)[entity_id];
+    let entity_type = entity_vec.w & 0xFFu;
+    let entity_rot_rad = (f32(entity_vec.z >> 16) / f32(1u << 16)) * 2 * 3.1415926535;
+
+    let bound_id = collider_info >> 24;
+
+    var nodes_array:array<u32, 16>;
+    let nodes_count = load_nodes(entity_type, bound_id, &nodes_array, entity_data);
+    
+    return Bound(
+        entity_id,
+        entity_type,
+        bound_id,
+        entity_rot_rad,
+        nodes_count,
+        nodes_array
+    );
+}
+fn load_nodes(
+    entity_type:u32,
+    bound_id:u32,
+    nodes_array:ptr<function, array<u32, 16>>,
+    entity_data:ptr<storage, array<u32>>
+) -> u32 { // returns nodes_count
+    let entity_bounds_info = (*entity_data)[entity_type];
+    let first_bound_idx = entity_bounds_info >> 4;
+    let bounds_count = entity_bounds_info & 0xFu;
+
+    let bound_info = (*entity_data)[first_bound_idx + bound_id];
+    let first_node_idx_offset = bound_info >> 4;
+
+    let node_count = bound_info & 0xFu;
+    for (var node_id = 0u; node_id < node_count; node_id++) {
+        let node_info = (*entity_data)[first_bound_idx + bound_id + bounds_count + first_node_idx_offset + node_id];
+        (*nodes_array)[node_id] = node_info;
+    }
+    return node_count;
+}
+
+
 // https://www.reedbeta.com/blog/hash-functions-for-gpu-rendering/
 fn pcg_hash(input:u32) -> u32 {
     let state = input * 747796405u + 2891336453u;
@@ -48,8 +127,8 @@ fn pcg_hash(input:u32) -> u32 {
 // collision pair info diagram
 // [collision check] [this bound id] | this id
 // 0                 1010101         | 01010101 01010101 01010101 (x)
-//                  [other bound id] | other id
-//                  01010101         | 01010101 01010101 01010101 (y)
+// idk bro but each [other bound id] | other id
+// can only have 16 01010101         | 01010101 01010101 01010101 (y)
 
 fn cross2d(a: vec2f, b: vec2f) -> f32 { return a.x * b.y - a.y * b.x; }
 fn cross2d_vec_scalar(a: vec2f, b: f32) -> vec2f { return vec2f(b * a.y, -b * a.x); }
