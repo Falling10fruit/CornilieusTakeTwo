@@ -11,8 +11,8 @@ override WORLD_CHUNK_HEIGHT:u32 = 400;
 // 01010101 01010101 01010101 | 01010101 (w)
 
 // status bits:
-// player only:     recoil cycle   health left | dies
-//               010    10              10     |  1
+// player only: [recoil cycle] [health left    |     dies
+//                     01           01      01 |  0   1
 
 fn get_chunk(vec:vec4u) -> u32 { return vec.x & 0xFFFFFFu; }
 fn get_type(vec:vec4u) -> u32 { return vec.z & 0xFFu; }
@@ -35,7 +35,8 @@ fn coord_to_idx(coord:vec2i) -> u32 { return u32(coord.x) + u32(coord.y) * WORLD
 // x_pos (f16)      y_pos (f16)
 // 0101010101010101 0101010101010101 (node data)
 
-fn get_bounds_count(entity_data: ptr<storage, array<u32>>, vec: vec4u) -> u32 { return entity_data[get_type(vec)] & 0xFu; }
+fn get_bounds_count(entity_data: ptr<storage, array<u32>>, vec: vec4u) -> u32 { return get_bounds_count_from_entity_data(entity_data[get_type(vec)]); }
+fn get_bounds_count_from_entity_data(data:u32) -> u32 { return data & 0xFu; }
 
 // https://www.reedbeta.com/blog/hash-functions-for-gpu-rendering/
 fn pcg_hash(input:u32) -> u32 {
@@ -45,10 +46,10 @@ fn pcg_hash(input:u32) -> u32 {
 }
 
 // collision pair info diagram
-// this bound id    this id
-// 01010101       | 01010101 01010101 01010101 (x)
-// other bound id   other id
-// 01010101       | 01010101 01010101 01010101 (y)
+// [collision check] [this bound id] | this id
+// 0                 1010101         | 01010101 01010101 01010101 (x)
+//                  [other bound id] | other id
+//                  01010101         | 01010101 01010101 01010101 (y)
 
 fn cross2d(a: vec2f, b: vec2f) -> f32 { return a.x * b.y - a.y * b.x; }
 fn cross2d_vec_scalar(a: vec2f, b: f32) -> vec2f { return vec2f(b * a.y, -b * a.x); }

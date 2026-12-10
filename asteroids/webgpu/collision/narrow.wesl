@@ -164,6 +164,7 @@ fn get_closest_edge(a_idx:u32, triangle:ptr<function, array<Support, 3>>) -> Clo
     @builtin(global_invocation_id) global_id:vec3u
 ) { if (global_id.x >= arrayLength(&asteroids)) { return; }
     let pair_info = collision_pair_indicies[global_id.x];
+
     let bound_0 = get_bound_info(pair_info.x);
     let bound_1 = get_bound_info(pair_info.y);
     var triangle:array<Support, 3>;
@@ -190,7 +191,7 @@ fn get_closest_edge(a_idx:u32, triangle:ptr<function, array<Support, 3>>) -> Clo
         let new_support = support(closest_edge_info.normal, bound_0, bound_1);
         let b_verts = triangle[other_points_idx[a_idx][0]].verts;
         let c_verts = triangle[other_points_idx[a_idx][1]].verts;
-        if (new_support.verts == b_verts || new_support.verts == c_verts) {}
+        if (new_support.verts == b_verts || new_support.verts == c_verts) { return; }
 
         a_idx = closest_edge_info.idx_to_replace;
         triangle[a_idx] = new_support;
@@ -199,8 +200,10 @@ fn get_closest_edge(a_idx:u32, triangle:ptr<function, array<Support, 3>>) -> Clo
             triangle[a_idx].point,
             triangle[other_points_idx[a_idx][0]].point,
             triangle[other_points_idx[a_idx][1]].point,
-        )) {
-            
-        }
+        )) { break; }
     }
+
+    let bound_1_size = misc::get_bounds_count_from_entity_data(entity_data[bound_1.entity_id]);
+    let mark_idx = global_id.x - bound_1.id - bound_0.id * bound_1_size;
+    collision_pair_indicies[mark_idx].x |= 1u << 31;
 }
