@@ -63,6 +63,23 @@ fn coord_to_idx(coord:vec2i) -> u32 { return u32(coord.x) + u32(coord.y) * WORLD
 fn get_bounds_count(entity_data: ptr<storage, array<u32>>, vec: vec4u) -> u32 { return get_bounds_count_from_entity_data(entity_data[get_type(vec)]); }
 fn get_bounds_count_from_entity_data(data:u32) -> u32 { return data & 0xFu; }
 
+// https://www.reedbeta.com/blog/hash-functions-for-gpu-rendering/
+fn pcg_hash(input:u32) -> u32 {
+    let state = input * 747796405u + 2891336453u;
+    let word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+// collision pair info diagram
+// [collision check] [this bound id] | this id
+// 0                 1010101         | 01010101 01010101 01010101 (x)
+// idk bro but each [other bound id] | other id
+// can only have 16 01010101         | 01010101 01010101 01010101 (y)
+
+fn cross2d(a: vec2f, b: vec2f) -> f32 { return a.x * b.y - a.y * b.x; }
+fn cross2d_vec_scalar(a: vec2f, b: f32) -> vec2f { return vec2f(b * a.y, -b * a.x); }
+fn perp_vec(base:vec2f, dir:vec2f) -> vec2f { return cross2d_vec_scalar(base,cross2d(base, dir)); }
+
 struct Bound {
     entity_id:u32,
     entity_type:u32,
@@ -81,11 +98,11 @@ fn get_bound_info(
     let entity_type = entity_vec.w & 0xFFu;
     let entity_rot_rad = (f32(entity_vec.z >> 16) / f32(1u << 16)) * 2 * 3.1415926535;
 
-    let bound_id = collider_info >> 24;
+    let bound_id = (collider_info >> 24) & 0xFu;
 
     var nodes_array:array<u32, 16>;
     let nodes_count = load_nodes(entity_type, bound_id, &nodes_array, entity_data);
-    
+
     return Bound(
         entity_id,
         entity_type,
@@ -116,23 +133,29 @@ fn load_nodes(
     return node_count;
 }
 
+fn edge_dist(edge_vec:vec2f, point:vec2f) -> f32 { return dot(edge_vec, point)/length(edge_vec); }
 
-// https://www.reedbeta.com/blog/hash-functions-for-gpu-rendering/
-fn pcg_hash(input:u32) -> u32 {
-    let state = input * 747796405u + 2891336453u;
-    let word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
-    return (word >> 22u) ^ word;
+fn createTranslateMatrix(translate_vector: vec2f) -> mat3x3f {
+    return mat3x3(                                   // ╭                ╮
+        1.0,  0.0,  0.0,                             // | 1.0  0.0  xPos |
+        0.0,  1.0,  0.0,                             // | 0.0  1.0  yPos |
+        translate_vector.x, translate_vector.y, 1.0, // | 0.0  0.0  1.0  |
+    );                                               // ╰                ╯
 }
 
-// collision pair info diagram
-// [collision check] [this bound id] | this id
-// 0                 1010101         | 01010101 01010101 01010101 (x)
-// idk bro but each [other bound id] | other id
-// can only have 16 01010101         | 01010101 01010101 01010101 (y)
+fn createRotateMatrix(rotation : f32) -> mat3x3f {
 
-fn cross2d(a: vec2f, b: vec2f) -> f32 { return a.x * b.y - a.y * b.x; }
-fn cross2d_vec_scalar(a: vec2f, b: f32) -> vec2f { return vec2f(b * a.y, -b * a.x); }
-fn perp_vec(base:vec2f, dir:vec2f) -> vec2f { return cross2d_vec_scalar(base,cross2d(base, dir)); }
+    return mat3x3(
+         cos(rotation), sin(rotation), 0.0,
+        -sin(rotation), cos(rotation), 0.0,
+         0.0,     0.0,     1.0,
+    );
+}
 
-
-fn edge_dist(edge_vec:vec2f, point:vec2f) -> f32 { return dot(edge_vec, point)/length(edge_vec); }
+fn createScaleMatrix(scale : vec2f) -> mat3x3f {
+    return mat3x3f(            // ╭       ╮
+        scale.x, 0.0,     0.0, // | x 0 0 |
+        0.0,     scale.y, 0.0, // | 0 y 0 |
+        0.0,     0.0,     1.0, // | 0 0 1 |
+    );                         // ╰       ╯
+}

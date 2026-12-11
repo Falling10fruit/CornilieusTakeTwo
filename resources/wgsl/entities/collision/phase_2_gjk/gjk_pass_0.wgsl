@@ -112,7 +112,7 @@ var<workgroup> leftover_count : atomic<u32>;
     support_nodes[2] = support_node_2.pos;
 
     let support_02_delta = support_node_2.pos - support_node_0.pos;
-    let support_12_delta = support_node_2.pos - support_node_0.pos;
+    let support_12_delta = support_node_2.pos - support_node_1.pos;
 
     var voronoi_normal_0 = cross2d_vec_scalar(support_02_delta, cross2d(support_02_delta,  support_01_delta));
     var voronoi_normal_1 = cross2d_vec_scalar(support_12_delta, cross2d(support_12_delta, -support_01_delta));
