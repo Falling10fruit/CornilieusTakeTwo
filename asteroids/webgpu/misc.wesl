@@ -144,7 +144,6 @@ fn createTranslateMatrix(translate_vector: vec2f) -> mat3x3f {
 }
 
 fn createRotateMatrix(rotation : f32) -> mat3x3f {
-
     return mat3x3(
          cos(rotation), sin(rotation), 0.0,
         -sin(rotation), cos(rotation), 0.0,
