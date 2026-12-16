@@ -10,7 +10,7 @@ struct Camera { translate:vec2f, rotate:f32, scale:f32 }
 @group(0) @binding(0) var spritesheet_sampler:sampler;
 
 @group(1) @binding(0) var<storage, read_write> player:vec4u;
-@group(1) @binding(1) var<storage, read_write> asteroids:array<vec4u>;
+@group(1) @binding(1) var<storage, read_write> entities:array<vec4u>;
 
 const vertex_array = array<vec2f, 3>(
     vec2f(0.0, 2.0),
@@ -29,7 +29,7 @@ struct VertexOutput {
     @builtin(instance_index) instance_index:u32,
 ) -> VertexOutput {
     let triangle_vert = vertex_array[vertex_index];
-    let asteroid_vec = asteroids[instance_index];
+    let asteroid_vec = entities[instance_index];
 
     // atlas coordinates
     let sprite_info = sprites_data[misc::get_type(asteroid_vec)];

@@ -2,8 +2,6 @@ import { createShaderModule, link } from "wesl";
 import wesl from "./../webgpu/main.wesl?link"
 const linked_wesl = await link({...wesl})
 
-async function encode_pipelines_to_pass(pass:GPUComputePassEncoder, pipelines:Record<string, GPUComputePipeline>, device:GPUDevice) {
-}
 
 const ENTRY_DETAILS = [
     { fn_name: "broad_count",         workgroup_size: (entity_max_count:number) => 256 },
