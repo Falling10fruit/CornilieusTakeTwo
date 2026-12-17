@@ -28,12 +28,8 @@ declare global {
         mapped_timed_buffers:Array<GPUBuffer>;
       };
 
-      debug: {
-        /** Buffer to contain the debug information to be copied to the unmapped buffers */
-        copied_buffer: GPUBuffer;
-        /** Unmapped buffer to recieve info and get mapped once */
-        buffer: GPUBuffer;
-      };
+      /** Unmapped buffer to recieve info and get mapped once */
+      unmapped_debug_buffer: GPUBuffer;
 
       asteroids: {
         /**
@@ -43,6 +39,7 @@ declare global {
          * ```
         */
         meta: {
+          /** Buffer to contain the debug information to be copied to the unmapped buffers */
           debug_buffer: GPUBuffer;
           indirect_buffer: GPUBuffer;
           bind_group_layout:GPUBindGroupLayout;

@@ -47,7 +47,9 @@ function tick() {
     }));
   }
 
-  if (window.compute.debug.buffer.mapState == "unmapped") { command_encoder.copyBufferToBuffer(window.compute.debug.copied_buffer, window.compute.debug.buffer); }
+  if (window.compute.unmapped_debug_buffer.mapState == "unmapped") {
+    command_encoder.copyBufferToBuffer(window.compute.asteroids.meta.debug_buffer, window.compute.unmapped_debug_buffer);
+  }
   if (window.render.frame_buffer.mapState == "unmapped") { command_encoder.copyTextureToBuffer(
     { texture: ctx.getCurrentTexture() },
     {
@@ -70,8 +72,8 @@ function tick() {
   }); }
   
 
-  if (window.compute.debug.buffer.mapState == "unmapped") { window.compute.debug.buffer.mapAsync(GPUMapMode.READ).then(() => {
-    const debug_buffer_value = (new Uint32Array(window.compute.debug.buffer.getMappedRange()))[0];
+  if (window.compute.unmapped_debug_buffer.mapState == "unmapped") { window.compute.unmapped_debug_buffer.mapAsync(GPUMapMode.READ).then(() => {
+    const debug_buffer_value = (new Uint32Array(window.compute.unmapped_debug_buffer.getMappedRange()))[0];
 
     console.log(debug_buffer_value);
     console.log(debug_buffer_value.toString(16).toUpperCase().padStart(8, "0"));
