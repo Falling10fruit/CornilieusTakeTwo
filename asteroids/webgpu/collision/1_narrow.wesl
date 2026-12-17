@@ -1,14 +1,16 @@
 import package::misc;
 
 @group(0) @binding(0) var<storage, read_write> debug:u32;
+@group(0) @binding(1) var<storage, read_write> indirect:array<u32, 3>;
 
 @group(1) @binding(0) var<storage, read_write> player:vec4u;
 @group(1) @binding(1) var<storage, read_write> asteroids:array<vec4u>;
 @group(1) @binding(2) var<storage, read_write> chunk_offsets:array<u32>;
 @group(1) @binding(3) var<storage, read> entity_data:array<u32>;
 
-@group(2) @binding(0) var<storage, read_write> collision_pair_prefix:array<u32>;
-@group(2) @binding(1) var<storage, read_write> collision_pair_indicies:array<vec2u>;
+@group(2) @binding(0) var<storage, read_write> collision_pair_indicies_length:u32;
+@group(2) @binding(1) var<storage, read_write> collision_pair_prefix:array<u32>;
+@group(2) @binding(2) var<storage, read_write> collision_pair_indicies:array<vec2u>;
 
 // special thanks to Reducible: https://www.youtube.com/watch?v=ajv46BSqcK4
 fn vornoi_check(point_c:vec2f, point_b:vec2f, point_a:vec2f) -> bool {
@@ -114,7 +116,7 @@ fn get_closest_edge(a_idx:u32, triangle:ptr<function, array<Support, 3>>) -> Clo
 
 @compute @workgroup(256) fn gjk_time(
     @builtin(global_invocation_id) global_id:vec3u
-) { if (global_id.x >= arrayLength(&collision_pair_indicies)) { return; }
+) { if (global_id.x >= collision_pair_indicies_length) { return; }
     let pair_info = collision_pair_indicies[global_id.x];
     
     let bound_0 = misc::get_bound_info(pair_info.x, &asteroids, &entity_data);

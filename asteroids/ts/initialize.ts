@@ -79,7 +79,7 @@ function create_asteroid_objects_group_0(device:GPUDevice) {
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC
     });
 
-    const asteroids_buffer = device.createBuffer({
+    const entities_buffer = device.createBuffer({
         label: `asteroids buffer`,
         size: window.NO_OF_ASTEROIDS * 4 * 4,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_SRC
@@ -111,7 +111,7 @@ function create_asteroid_objects_group_0(device:GPUDevice) {
 
     return {
         player_buffer,
-        asteroids_buffer,
+        entities_buffer,
         chunk_offsets_buffer,
         entity_data_buffer,
 
@@ -121,7 +121,7 @@ function create_asteroid_objects_group_0(device:GPUDevice) {
             layout: bind_group_layout,
             entries: [
                 { binding: 0, resource: { buffer: player_buffer } },
-                { binding: 1, resource: { buffer: asteroids_buffer } },
+                { binding: 1, resource: { buffer: entities_buffer } },
                 { binding: 2, resource: { buffer: chunk_offsets_buffer } },
                 { binding: 3, resource: { buffer: entity_data_buffer } }
             ]
@@ -203,7 +203,7 @@ function create_render_objects(device:GPUDevice, ctx:GPUCanvasContext) {
             layout: bind_group_layout,
             entries: [
                 { binding: 0, resource: { buffer: viewport_buffer } },
-                { binding: 1, resource: { buffer: window.compute.asteroids[0].asteroids_buffer } },
+                { binding: 1, resource: { buffer: window.compute.asteroids[0].entities_buffer } },
             ]
         })
     }
