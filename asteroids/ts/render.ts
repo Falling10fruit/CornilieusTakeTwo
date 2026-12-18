@@ -56,7 +56,7 @@ function render_game(command_encoder:GPUCommandEncoder, ctx:GPUCanvasContext, pi
   render_pass.draw(3);
   
   render_pass.setPipeline(pipelines["render_entities"]);
-  render_pass.draw(3, window.NO_OF_ASTEROIDS);
+  render_pass.draw(3, window.NO_OF_ENTITIES);
 
   render_pass.end();
 }

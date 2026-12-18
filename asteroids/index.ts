@@ -13,8 +13,8 @@ import { return_render_pipeline, render_game } from './ts/render.ts';
 const canvas = document.getElementById("canvas") as HTMLCanvasElement;
 const { device, ctx } = await get_gpu(canvas);
 
-window.NO_OF_ASTEROIDS = 2**20;
-create_gpu_objects(device, ctx);
+window.NO_OF_ENTITIES = 2**20;
+await create_gpu_objects(device, ctx);
 track_mouse(device);
 
 device.queue.writeBuffer(window.render.viewport_buffer, 0,

@@ -9,7 +9,7 @@ enable subgroups;
 @group(1) @binding(2) var<storage, read_write> chunk_offsets:array<u32>;
 @group(1) @binding(3) var<storage, read> entity_data:array<u32>;
 
-@group(2) @binding(0) var<storage, read_write> collision_pair_indicies_length:u32;
+@group(2) @binding(0) var<storage, read_write> collision_pair_count:u32;
 @group(2) @binding(1) var<storage, read_write> collision_pair_prefix:array<u32>;
 @group(2) @binding(2) var<storage, read_write> collision_pair_indicies:array<vec2u>;
 
@@ -28,7 +28,7 @@ fn update_avg(pos:vec2f) {
     var index = collision_pair_prefix[global_id.x];
     let indicies_end_idx = select(
         collision_pair_prefix[global_id.x + 1],
-        collision_pair_indicies_length,
+        collision_pair_count,
         global_id.x == arrayLength(&collision_pair_prefix) - 1
     );
 

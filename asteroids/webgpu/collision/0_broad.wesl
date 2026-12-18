@@ -9,7 +9,7 @@ enable subgroups;
 @group(1) @binding(2) var<storage, read_write> chunk_offsets:array<u32>;
 @group(1) @binding(3) var<storage, read> entity_data:array<u32>;
 
-@group(2) @binding(0) var<storage, read_write> collision_pair_indicies_length:u32;
+@group(2) @binding(0) var<storage, read_write> collision_pair_count:u32;
 @group(2) @binding(1) var<storage, read_write> collision_pair_prefix:array<u32>;
 @group(2) @binding(2) var<storage, read_write> collision_pair_indicies:array<vec2u>;
 
@@ -137,7 +137,7 @@ var<workgroup> subgroup_totals:array<u32, 16>;
     }
     
     if (subgroup_id == num_subgroups - 1 && subgroupElect()) {
-        collision_pair_indicies_length = subgroup_offset + total;
+        collision_pair_count = subgroup_offset + total;
     }
 }
 

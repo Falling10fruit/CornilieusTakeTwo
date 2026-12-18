@@ -8,7 +8,7 @@ import package::misc;
 @group(1) @binding(2) var<storage, read_write> chunk_offsets:array<u32>;
 @group(1) @binding(3) var<storage, read> entity_data:array<u32>;
 
-@group(2) @binding(0) var<storage, read_write> collision_pair_indicies_length:u32;
+@group(2) @binding(0) var<storage, read_write> collision_pair_count:u32;
 @group(2) @binding(1) var<storage, read_write> collision_pair_prefix:array<u32>;
 @group(2) @binding(2) var<storage, read_write> collision_pair_indicies:array<vec2u>;
 
@@ -116,7 +116,7 @@ fn get_closest_edge(a_idx:u32, triangle:ptr<function, array<Support, 3>>) -> Clo
 
 @compute @workgroup(256) fn gjk_time(
     @builtin(global_invocation_id) global_id:vec3u
-) { if (global_id.x >= collision_pair_indicies_length) { return; }
+) { if (global_id.x >= collision_pair_count) { return; }
     let pair_info = collision_pair_indicies[global_id.x];
     
     let bound_0 = misc::get_bound_info(pair_info.x, &asteroids, &entity_data);

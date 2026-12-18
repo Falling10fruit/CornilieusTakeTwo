@@ -9,7 +9,7 @@ declare global {
   }
 
   interface Window {
-    NO_OF_ASTEROIDS:number;
+    NO_OF_ENTITIES:number;
 
     mouse: {
       down:boolean;
@@ -65,14 +65,15 @@ declare global {
         
         /** 
          * ```
-         * @group(2) @binding(0) var<storage, read_write> collision_pair_indicies_length:u32;
+         * @group(2) @binding(0) var<storage, read_write> pair_count:u32;
          * @group(2) @binding(1) var<storage, read_write> collision_pair_prefix:array<u32>;
          * @group(2) @binding(2) var<storage, read_write> collision_pair_indicies:array<vec2u>;
          * ```
         */
         collision: {
-          collision_pair_indicies_length_buffer: GPUBuffer;
-          collision_pair_prefix_buffer: GPUBuffer;
+          pair_count_buffer: GPUBuffer;
+          pair_prefix_buffer: GPUBuffer;
+          pair_indicies_buffer: GPUBuffer;
           bind_group_layout:GPUBindGroupLayout;
           bind_group:GPUBindGroup;
         },
@@ -85,6 +86,7 @@ declare global {
         */
         collision_broad: {
           prefix_global_buffer:GPUBuffer;
+          entity_widths_buffer:GPUBuffer;
           bind_group_layout:GPUBindGroupLayout;
           bind_group:GPUBindGroup;
         }

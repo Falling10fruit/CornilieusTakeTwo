@@ -1,10 +1,11 @@
 import entity_data from "../../misc/entity_data.json";
 
+interface ColliderData {
+  entity_data:BufferInfo;
+  entity_aabb:BufferInfo;
+}
 interface EntityJSONProcessed {
-  colliders: {
-    entity_data:BufferInfo;
-    entity_aabb:BufferInfo;
-  },
+  colliders: ColliderData,
   sprites:BufferInfo;
 }
 
@@ -13,7 +14,9 @@ interface BufferInfo {
   data:ArrayBuffer
 }
 
-export default async function process_entity_json():Promise<EntityJSONProcessed> {
+export type { ColliderData, BufferInfo }
+
+async function process_entity_json(): Promise<EntityJSONProcessed> {
   const [collider_bounds, entity_aabb, sprite_buffer_info] = await Promise.all([collider_entity_data(), collider_entity_aabb(), sprites()])
   // multithreading asynchonous operations to optimally process a 12 length array
   return {
@@ -72,3 +75,5 @@ async function sprites():Promise<BufferInfo> {
     };
   })
 }
+
+export { process_entity_json }
