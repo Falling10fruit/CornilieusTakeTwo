@@ -1,9 +1,9 @@
 import package::misc;
+import package::control::Camera;
 
 struct Sprite { start:vec2f, end:vec2f, center:vec2f }
 @group(0) @binding(0) var<storage, read> sprites_data:array<Sprite>;
 
-struct Camera { translate:vec2f, rotate:f32, scale:f32 }
 @group(0) @binding(1) var<uniform> camera:Camera;
 @group(0) @binding(2) var<uniform> viewport:vec2f;
 @group(0) @binding(3) var spritesheet:texture_2d<f32>;

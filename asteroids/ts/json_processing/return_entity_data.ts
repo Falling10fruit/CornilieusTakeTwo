@@ -45,7 +45,7 @@ async function collider_entity_data():Promise<BufferInfo> {
 }
 
 async function collider_entity_aabb():Promise<BufferInfo> {
-  let size = entity_data.colliders.length;
+  let size = entity_data.colliders.length * 2 * 4;
 
   const worker = new Worker("./calculate_aabb.ts");
   return new Promise((res, rej) => {

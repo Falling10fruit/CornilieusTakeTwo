@@ -1,9 +1,10 @@
+const epsilon = 1e-12; // cluade recommended this magic number
 override WORLD_CHUNK_WIDTH:u32 = 400;
 override WORLD_CHUNK_HEIGHT:u32 = 400;
 
 // status   |           chunk
 // 01010101 | 01010101 01010101 01010101 (x)
-//   x pos   y pos    x vel    y vel
+// x pos    y pos    x vel    y vel     idk in pixels ig :) super speed
 // 01010101 01010101 01010101 01010101 (y)
 //      rotation       rotation vel
 // 01010101 01010101 01010101 01010101 (z)
@@ -40,6 +41,13 @@ fn get_vel(vec:vec4u) -> vec2i { return unpack4xI8(vec.y).zw; }
 fn set_vel(vec:ptr<function, vec4u>, vel:vec2u) {
     (*vec).y &= 0xFFFF0000u;
     (*vec).y += (vel.x << 8) + vel.y;
+}
+fn get_rot(vec:vec4u) -> f32 { return (f32(vec.z >> 16) / f32(1u << 16)) * 2 * 3.1415926535; }
+fn set_rot(vec:ptr<function, vec4u>, rot:f32) {
+    let rot_norm = rot / (2 * 3.1415926535);
+    let rot_raw = u32(rot_norm * f32(1u << 16));
+    (*vec).z &= 0x0000FFFFu;
+    (*vec).z += rot_raw << 16;
 }
 
 var<private> surround_offsets:u32 = 0xA9864210u;
@@ -93,10 +101,10 @@ fn get_bound_info(
     entities:ptr<storage, array<vec4u>, read_write>,
     entity_data:ptr<storage, array<u32>>
 ) -> Bound {
-    let entity_id = collider_info & 0xFFFFFFFFFu;
+    let entity_id = collider_info & 0x00FFFFFFFFFu;
     let entity_vec = (*entities)[entity_id];
-    let entity_type = entity_vec.w & 0xFFu;
-    let entity_rot_rad = (f32(entity_vec.z >> 16) / f32(1u << 16)) * 2 * 3.1415926535;
+    let entity_type = get_type(entity_vec);
+    let entity_rot_rad = get_rot(entity_vec);
 
     let bound_id = (collider_info >> 24) & 0xFu;
 

@@ -38,52 +38,75 @@ function create_timing_objects(device:GPUDevice) {
   }
 }
 
-async function create_asteroid_objects(device: GPUDevice, collider_data: ColliderData) {
+async function create_asteroid_objects(device: GPUDevice, collider_data: ColliderData):Promise<Window['compute']['asteroids']> {
   return {
     meta:            create_meta_objects(device),
-    general:   await create_general_objects(device, collider_data.entity_data),
+    general:         create_general_objects(device, collider_data.entity_data),
     collision:       create_collision_objects(device),
     collision_broad: create_collision_broad_objects(device, collider_data.entity_aabb), 
   }
 }
 
-function create_meta_objects(device: GPUDevice) {
+function create_meta_objects(device: GPUDevice):Window['compute']['asteroids']['meta']  {
+  const debug_buffer = device.createBuffer({
+    label: `deug buffer to be copied from`,
+    size: 4,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC
+  });
+  const indirect_buffer = device.createBuffer({
+    label: `indirect buffer`,
+    size: window.NO_OF_ENTITIES * 4 * 4,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_SRC
+  });
+
+  const bind_group_layout = device.createBindGroupLayout({
+    label: `meta bind group layout`,
+    entries: [
+      { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
+      { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
+    ]
+  })
   return {
-    debug_buffer: GPUBuffer,
-    indirect_buffer: GPUBuffer,
-    bind_group_layout:GPUBindGroupLayout,
-    bind_group: GPUBindGroup,
+    debug_buffer,
+    indirect_buffer,
+    bind_group_layout,
+    bind_group: device.createBindGroup({
+      label: `meta bind group`,
+      layout: bind_group_layout,
+      entries: [
+        { binding: 0, resource: { buffer: debug_buffer } },
+        { binding: 1, resource: { buffer: indirect_buffer } },
+      ]
+    }),
   }
 }
 
-async function create_general_objects(device:GPUDevice, entity_data:BufferInfo) {
+function create_general_objects(device:GPUDevice, entity_data:BufferInfo) {
   const player_buffer = device.createBuffer({
     label: `player buffer`,
     size: 4 * 4,
     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC
   });
-
   const entities_buffer = device.createBuffer({
-    label: `asteroids buffer`,
+    label: `entities buffer`,
     size: window.NO_OF_ENTITIES * 4 * 4,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_SRC
   });
-
   const chunk_offsets_buffer = device.createBuffer({
-    label: `mouse position buffer`,
+    label: `chunk offsets buffer`,
     size: window.NO_OF_ENTITIES * 4,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_SRC
   });
 
   const entity_data_buffer = device.createBuffer({
-    label: `mouse position buffer`,
+    label: `entity data buffer`,
     size: entity_data.size * 4,
     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC
   });
   device.queue.writeBuffer(entity_data_buffer, 0, entity_data.data);
 
   const bind_group_layout = device.createBindGroupLayout({
-    label: `asteroids bind group layout`,
+    label: `compute general bind group layout`,
     entries: [
       { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
       { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
@@ -91,7 +114,6 @@ async function create_general_objects(device:GPUDevice, entity_data:BufferInfo) 
       { binding: 3, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
     ]
   });
-
   return {
     player_buffer,
     entities_buffer,
@@ -100,7 +122,7 @@ async function create_general_objects(device:GPUDevice, entity_data:BufferInfo) 
 
     bind_group_layout,
     bind_group: device.createBindGroup({
-      label: `minesweeper bind group`,
+      label: `compute general bind group`,
       layout: bind_group_layout,
       entries: [
         { binding: 0, resource: { buffer: player_buffer } },
@@ -112,8 +134,8 @@ async function create_general_objects(device:GPUDevice, entity_data:BufferInfo) 
   }
 }
 
-function create_collision_objects(device: GPUDevice) {
-  const pair_count = device.createBuffer({
+function create_collision_objects(device: GPUDevice):Window['compute']['asteroids']['collision'] {
+  const pair_count_buffer = device.createBuffer({
     label: "collision pairs count buffer",
     size: 4,
     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC
@@ -130,25 +152,24 @@ function create_collision_objects(device: GPUDevice) {
   });
   
   const bind_group_layout = device.createBindGroupLayout({
-    label: "collision pairs prefix bind group layout",
+    label: "collision bind group layout",
     entries: [
       { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
       { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
       { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
     ]
   });
-
   return {
-    pair_count,
+    pair_count_buffer,
     pair_prefix_buffer,
     pair_indicies_buffer,
     
     bind_group_layout,
     bind_group: device.createBindGroup({
-      label: `collision pairs prefix bind group`,
+      label: `collision bind group`,
       layout: bind_group_layout,
       entries: [
-        { binding: 0, resource: { buffer: pair_count } },
+        { binding: 0, resource: { buffer: pair_count_buffer } },
         { binding: 1, resource: { buffer: pair_prefix_buffer } },
         { binding: 2, resource: { buffer: pair_indicies_buffer } },
       ]
@@ -156,7 +177,7 @@ function create_collision_objects(device: GPUDevice) {
   }
 }
 
-function create_collision_broad_objects(device:GPUDevice, entity_aabb:BufferInfo) {
+function create_collision_broad_objects(device:GPUDevice, entity_aabb:BufferInfo):Window['compute']['asteroids']['collision_broad'] {
   const prefix_global_buffer = device.createBuffer({
     label: "prefix global buffer",
     size: 4 * window.NO_OF_ENTITIES / 256 / 16,
@@ -174,6 +195,8 @@ function create_collision_broad_objects(device:GPUDevice, entity_aabb:BufferInfo
   });
   return {
     prefix_global_buffer,
+    entity_widths_buffer,
+    
     bind_group_layout,
     bind_group: device.createBindGroup({
       label: `collision pairs prefix bind group`,

@@ -43,7 +43,7 @@ self.onmessage = () => {
     });
 
     self.postMessage({
-        size: data_size,
+        size: data_size * 4,
         data: entity_data_array
     });
 }

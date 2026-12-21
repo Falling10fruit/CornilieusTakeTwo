@@ -17,7 +17,9 @@ declare global {
       * Set upon mouse down
       */
       button:number;
-      pos:{x:number,y:number}
+      pos: { x: number, y: number }
+
+      buffer:GPUBuffer;
     }
 
     compute: {
