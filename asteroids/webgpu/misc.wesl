@@ -42,6 +42,10 @@ fn get_pos(vec:vec4u) -> vec2u {
         pos.y + (chunk_y << 8)
     );
 }
+fn set_pos(vec:ptr<function, vec4u>, pos:vec2u) {
+    (*vec).y &= ~0xFFFFu;
+    (*vec).y += pack4xU8(vec4u(pos.x, pos.y, 0u, 0u));
+}
 fn get_vel(vec:vec4u) -> vec2i { return unpack4xI8(vec.y).zw; }
 fn set_vel(vec:ptr<function, vec4u>, vel:vec2u) {
     (*vec).y &= 0xFFFF0000u;
