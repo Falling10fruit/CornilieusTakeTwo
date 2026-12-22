@@ -1,12 +1,13 @@
 import package::misc;
 
 @group(0) @binding(0) var<storage, read_write> debug:u32;
-@group(0) @binding(1) var<storage, read_write> indirect:array<u32, 3>;
+@group(0) @binding(1) var<storage, read_write> indirect:vec3u;
 
 @group(1) @binding(0) var<storage, read_write> player:vec4u;
-@group(1) @binding(1) var<storage, read_write> asteroids:array<vec4u>;
-@group(1) @binding(2) var<storage, read_write> chunk_offsets:array<u32>;
-@group(1) @binding(3) var<storage, read> entity_data:array<u32>;
+@group(1) @binding(1) var<storage, read_write> entity_count:atomic<u32>;
+@group(1) @binding(2) var<storage, read_write> entities:array<vec4u>;
+@group(1) @binding(3) var<storage, read_write> chunk_offsets:array<u32>;
+@group(1) @binding(4) var<storage, read> entity_data:array<u32>;
 
 @group(2) @binding(0) var<storage, read_write> collision_pair_count:u32;
 @group(2) @binding(1) var<storage, read_write> collision_pair_prefix:array<u32>;
@@ -119,8 +120,8 @@ fn get_closest_edge(a_idx:u32, triangle:ptr<function, array<Support, 3>>) -> Clo
 ) { if (global_id.x >= collision_pair_count) { return; }
     let pair_info = collision_pair_indicies[global_id.x];
     
-    let bound_0 = misc::get_bound_info(pair_info.x, &asteroids, &entity_data);
-    let bound_1 = misc::get_bound_info(pair_info.y, &asteroids, &entity_data);
+    let bound_0 = misc::get_bound_info(pair_info.x, &entities, &entity_data);
+    let bound_1 = misc::get_bound_info(pair_info.y, &entities, &entity_data);
     var triangle:array<Support, 3>;
 
     let rand_norm = f32(misc::pcg_hash(global_id.x) >> 1)/f32(1u << 31);

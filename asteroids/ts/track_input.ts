@@ -2,7 +2,7 @@ const array_buffer = new ArrayBuffer(4);
 const float16_view = new Float16Array(array_buffer);
 const uint32_view = new Uint32Array(array_buffer);
 
-export default function add_listeners(device: GPUDevice) {
+function add_listeners(device: GPUDevice) {
   window.onmousedown = (e) => {
     window.mouse.down = true;
     if (e.button == 0) window.mouse.button = 0;
@@ -28,3 +28,5 @@ function update_buffer(device:GPUDevice) {
 
   device.queue.writeBuffer(window.mouse.buffer, 0, array_buffer);
 }
+
+export { add_listeners }

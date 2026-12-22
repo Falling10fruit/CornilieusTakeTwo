@@ -4,9 +4,9 @@ override WORLD_CHUNK_HEIGHT:u32 = 400;
 
 // status   |           chunk
 // 01010101 | 01010101 01010101 01010101 (x)
-// x pos    y pos    x vel    y vel     idk in pixels ig :) super speed
+// y vel    x vel    y pos    x pos     idk in pixels ig :) super speed
 // 01010101 01010101 01010101 01010101 (y)
-//      rotation       rotation vel
+// rotation vel      rotation
 // 01010101 01010101 01010101 01010101 (z)
 //          parent id         | entity type
 // 01010101 01010101 01010101 | 01010101 (w)
@@ -24,8 +24,13 @@ fn set_vec(
     else { (*entities)[id] = vec; }
 }
 
+fn check_dead(vec:vec4u) -> bool { return ((vec.x >> 24) & 1u) == 1u; }
 fn get_chunk(vec:vec4u) -> u32 { return vec.x & 0xFFFFFFu; }
 fn get_type(vec:vec4u) -> u32 { return vec.z & 0xFFu; }
+fn set_type(vec:ptr<function, vec4u>, entity_type:u32) {
+    (*vec).z &= ~0xFFu;
+    (*vec).z += entity_type;
+}
 fn get_pos(vec:vec4u) -> vec2u {
     let chunk = get_chunk(vec);
     let chunk_x = chunk / WORLD_CHUNK_WIDTH;
@@ -48,6 +53,11 @@ fn set_rot(vec:ptr<function, vec4u>, rot:f32) {
     let rot_raw = u32(rot_norm * f32(1u << 16));
     (*vec).z &= 0x0000FFFFu;
     (*vec).z += rot_raw << 16;
+}
+fn get_rot_vel(vec:vec4u) -> f32 { return unpack2x16float(vec.z).y; }
+fn set_rot_vel(vec:ptr<function, vec4u>, rot_vel:f32) {
+    (*vec).z &= 0xFFFF0000u;
+    (*vec).z += pack2x16float(vec2f(0.0, rot_vel));
 }
 
 var<private> surround_offsets:u32 = 0xA9864210u;
@@ -79,11 +89,11 @@ fn pcg_hash(input:u32) -> u32 {
 }
 
 // collision pair info diagram
-// [collision check] [this bound id] | this id
-// 0                 1010101         | 01010101 01010101 01010101 (x)
-// idk bro but each [other bound id] | other id
-// can only have 16 01010101         | 01010101 01010101 01010101 (y)
-
+// [collision check]     [this bound id]  | this id
+// 0                 101 0101             | 01010101 01010101 01010101 (x)
+// idk bro but each      [other bound id] | other id
+// can only have 16 0101 0101             | 01010101 01010101 01010101 (y)
+// bounds anyways so it doesn't matter if one has 8 while the other only has 7 bits
 fn cross2d(a: vec2f, b: vec2f) -> f32 { return a.x * b.y - a.y * b.x; }
 fn cross2d_vec_scalar(a: vec2f, b: f32) -> vec2f { return vec2f(b * a.y, -b * a.x); }
 fn perp_vec(base:vec2f, dir:vec2f) -> vec2f { return cross2d_vec_scalar(base,cross2d(base, dir)); }

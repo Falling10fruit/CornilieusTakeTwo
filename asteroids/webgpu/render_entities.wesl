@@ -10,7 +10,7 @@ struct Sprite { start:vec2f, end:vec2f, center:vec2f }
 @group(0) @binding(0) var spritesheet_sampler:sampler;
 
 @group(1) @binding(0) var<storage, read_write> player:vec4u;
-@group(1) @binding(1) var<storage, read_write> entities:array<vec4u>;
+@group(1) @binding(2) var<storage, read_write> entities:array<vec4u>;
 
 const vertex_array = array<vec2f, 3>(
     vec2f(0.0, 2.0),

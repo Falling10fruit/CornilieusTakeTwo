@@ -9,10 +9,10 @@ const linked_wesls = {
 }
 const bind_group_layouts:Record<string, Array<GPUBindGroupLayout>> = {
   collision: [
-    window.compute.asteroids.meta.bind_group_layout,
-    window.compute.asteroids.general.bind_group_layout,
-    window.compute.asteroids.collision.bind_group_layout,
-    window.compute.asteroids.collision_broad.bind_group_layout,
+    window.compute.meta.bind_group_layout,
+    window.compute.general.bind_group_layout,
+    window.compute.collision.bind_group_layout,
+    window.compute.collision_broad.bind_group_layout,
   ],
 }
 
@@ -69,10 +69,10 @@ async function create_pipeline(
 function game_tick(encoder:GPUCommandEncoder, compute_pipelines:Record<string, GPUComputePipeline>) {
   const pass = encoder.beginComputePass({ label: "game tick compute pass" });
 
-  pass.setBindGroup(0, window.compute.asteroids.meta.bind_group);
-  pass.setBindGroup(1, window.compute.asteroids.general.bind_group);
-  pass.setBindGroup(2, window.compute.asteroids.collision.bind_group);
-  pass.setBindGroup(3, window.compute.asteroids.collision_broad.bind_group);
+  pass.setBindGroup(0, window.compute.meta.bind_group);
+  pass.setBindGroup(1, window.compute.general.bind_group);
+  pass.setBindGroup(2, window.compute.collision.bind_group);
+  pass.setBindGroup(3, window.compute.collision_broad.bind_group);
 
   pass.setPipeline(compute_pipelines["broad_count"]);
   pass.setPipeline(compute_pipelines["broad_prefix_count"]);

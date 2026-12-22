@@ -22,6 +22,14 @@ declare global {
       buffer:GPUBuffer;
     }
 
+    keys: {
+      'w':bool;
+      'a':bool;
+      's':bool;
+      'd':bool;
+      buffer:GPUBuffer;
+    }
+
     compute: {
       timing: {
         query_set: GPUQuerySet;
@@ -32,68 +40,73 @@ declare global {
 
       /** Unmapped buffer to recieve info and get mapped once */
       unmapped_debug_buffer: GPUBuffer;
-
-      asteroids: {
-        /**
-         * ```
-         * @group(0) @binding(0) var<storage, read_write> debug:u32;
-         * @group(0) @binding(1) var<storage, read_write> indirect:array<u32, 3>;
-         * ```
-        */
-        meta: {
-          /** Buffer to contain the debug information to be copied to the unmapped buffers */
-          debug_buffer: GPUBuffer;
-          indirect_buffer: GPUBuffer;
-          bind_group_layout:GPUBindGroupLayout;
-          bind_group: GPUBindGroup;
-        },
-        
-        /**
-         * ```
-         * @group(1) @binding(0) var<storage, read_write> player:vec4u;
-         * @group(1) @binding(1) var<storage, read_write> entities:array<vec4u>;
-         * @group(1) @binding(2) var<storage, read_write> chunk_offsets:array<u32>;
-         * @group(1) @binding(3) var<storage, read> entity_data:array<u32>;
-         * ```
-        */
-        general: {
-          player_buffer: GPUBuffer;
-          entities_buffer:GPUBuffer;
-          chunk_offsets_buffer:GPUBuffer;
-          entity_data_buffer:GPUBuffer;
-          bind_group_layout:GPUBindGroupLayout;
-          bind_group: GPUBindGroup;
-        }, 
-        
-        /** 
-         * ```
-         * @group(2) @binding(0) var<storage, read_write> pair_count:u32;
-         * @group(2) @binding(1) var<storage, read_write> collision_pair_prefix:array<u32>;
-         * @group(2) @binding(2) var<storage, read_write> collision_pair_indicies:array<vec2u>;
-         * ```
-        */
-        collision: {
-          pair_count_buffer: GPUBuffer;
-          pair_prefix_buffer: GPUBuffer;
-          pair_indicies_buffer: GPUBuffer;
-          bind_group_layout:GPUBindGroupLayout;
-          bind_group:GPUBindGroup;
-        },
-
-        /**
-         * ```
-         * @group(3) @binding(0) var<storage, read_write> prefix_global:array<u32>;
-         * @group(3) @binding(1) var<storage, read> entity_widths:array<u32>;
-         * ```
-        */
-        collision_broad: {
-          prefix_global_buffer:GPUBuffer;
-          entity_widths_buffer:GPUBuffer;
-          bind_group_layout:GPUBindGroupLayout;
-          bind_group:GPUBindGroup;
-        }
-      }
+  
+      /**
+       * 
+       */
       
+      /**
+        * ```
+        * @group(0) @binding(0) var<storage, read_write> debug:u32;
+        * @group(0) @binding(1) var<storage, read_write> indirect:vec3u;
+        * @group(0) @binding(2) var<uniform> delta_time:f32;
+        * ```
+      */
+      meta: {
+        /** Buffer to contain the debug information to be copied to the unmapped buffers */
+        debug_buffer: GPUBuffer;
+        indirect_buffer: GPUBuffer;
+        delta_time_buffer:GPUBuffer;
+        bind_group_layout:GPUBindGroupLayout;
+        bind_group: GPUBindGroup;
+      },
+      
+      /**
+        * ```
+        * @group(1) @binding(0) var<storage, read_write> player:vec4u;
+        * @group(1) @binding(1) var<storage, read_write> entity_count:atomic<u32>;
+        * @group(1) @binding(2) var<storage, read_write> entities:array<vec4u>;
+        * @group(1) @binding(3) var<storage, read_write> chunk_offsets:array<u32>;
+        * @group(1) @binding(4) var<storage, read> entity_data:array<u32>;
+        * ```
+      */
+      general: {
+        player_buffer: GPUBuffer;
+        entity_count_buffer:GPUBuffer;
+        entities_buffer:GPUBuffer;
+        chunk_offsets_buffer:GPUBuffer;
+        entity_data_buffer:GPUBuffer;
+        bind_group_layout:GPUBindGroupLayout;
+        bind_group: GPUBindGroup;
+      }, 
+      
+      /** 
+        * ```
+        * @group(2) @binding(0) var<storage, read_write> pair_count:u32;
+        * @group(2) @binding(1) var<storage, read_write> collision_pair_prefix:array<u32>;
+        * @group(2) @binding(2) var<storage, read_write> collision_pair_indicies:array<vec2u>;
+        * ```
+      */
+      collision: {
+        pair_count_buffer: GPUBuffer;
+        pair_prefix_buffer: GPUBuffer;
+        pair_indicies_buffer: GPUBuffer;
+        bind_group_layout:GPUBindGroupLayout;
+        bind_group:GPUBindGroup;
+      },
+  
+      /**
+        * ```
+        * @group(3) @binding(0) var<storage, read_write> prefix_global:array<u32>;
+        * @group(3) @binding(1) var<storage, read> entity_widths:array<u32>;
+        * ```
+      */
+      collision_broad: {
+        prefix_global_buffer:GPUBuffer;
+        entity_widths_buffer:GPUBuffer;
+        bind_group_layout:GPUBindGroupLayout;
+        bind_group:GPUBindGroup;
+      } 
     }
     
     render: {

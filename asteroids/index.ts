@@ -4,7 +4,7 @@ import { App, } from './App.tsx'
 const root = document.getElementById('root')
 if (root) render(App, root);
 
-import track_mouse from './ts/track_mouse.ts'
+import track_mouse from './ts/track_input.ts'
 import { get_gpu } from './ts/get_device.ts';
 import { create_gpu_objects } from './ts/initialize.ts';
 import { return_compute_pipelines, game_tick } from './ts/compute.ts';
@@ -48,7 +48,7 @@ function tick() {
   }
 
   if (window.compute.unmapped_debug_buffer.mapState == "unmapped") {
-    command_encoder.copyBufferToBuffer(window.compute.asteroids.meta.debug_buffer, window.compute.unmapped_debug_buffer);
+    command_encoder.copyBufferToBuffer(window.compute.meta.debug_buffer, window.compute.unmapped_debug_buffer);
   }
   if (window.render.frame_buffer.mapState == "unmapped") { command_encoder.copyTextureToBuffer(
     { texture: ctx.getCurrentTexture() },

@@ -5,9 +5,10 @@ enable subgroups;
 @group(0) @binding(0) var<storage, read_write> debug:u32;
 
 @group(1) @binding(0) var<storage, read_write> player:vec4u;
-@group(1) @binding(1) var<storage, read_write> entities:array<vec4u>;
-@group(1) @binding(2) var<storage, read_write> chunk_offsets:array<u32>;
-@group(1) @binding(3) var<storage, read> entity_data:array<u32>;
+@group(1) @binding(1) var<storage, read_write> entity_count:atomic<u32>;
+@group(1) @binding(2) var<storage, read_write> entities:array<vec4u>;
+@group(1) @binding(3) var<storage, read_write> chunk_offsets:array<u32>;
+@group(1) @binding(4) var<storage, read> entity_data:array<u32>;
 
 @group(2) @binding(0) var<storage, read_write> collision_pair_count:u32;
 @group(2) @binding(1) var<storage, read_write> collision_pair_prefix:array<u32>;
@@ -16,7 +17,7 @@ enable subgroups;
 @group(3) @binding(0) var<storage, read_write> prefix_global:array<u32>;
 @group(3) @binding(1) var<storage, read> entity_widths:array<u32>;
 
-fn check_broad(incident:vec4u, exterior:vec4u) -> bool {
+fn check_proximity(incident:vec4u, exterior:vec4u) -> bool {
     let incident_width = entity_widths[misc::get_type(incident)];
     let exterior_width = entity_widths[misc::get_type(exterior)];
     return f32(incident_width + exterior_width) > get_pos_diff_sqrd(incident, exterior);
@@ -42,11 +43,11 @@ fn get_pos_diff_sqrd(incident:vec4u, exterior:vec4u) -> f32 {
     @builtin(global_invocation_id) global_id:vec3u
 ) { if (global_id.x >= arrayLength(&entities)) { return; }
 
-let this_vector = entities[global_id.x];
+    let this_vector = entities[global_id.x];
     let this_chunk = misc::get_chunk(this_vector);
     let this_bounds_count = misc::get_bounds_count(&entity_data, this_vector);
 
-    let is_player_near = check_broad(this_vector, player);
+    let is_player_near = check_proximity(this_vector, player);
     let against_player_bounds = misc::get_bounds_count(&entity_data, player) * this_bounds_count;
     var check_count = select(0u, against_player_bounds, is_player_near);
 
@@ -57,14 +58,15 @@ let this_vector = entities[global_id.x];
         let chunk_end = chunk_offsets[chunk_index + 1];
         for (var index = chunk_start; index < chunk_end; index++) {
             let other_vec = entities[index];
-            check_count += u32(check_broad(this_vector, other_vec));
+            let other_bounds_count = entity_data[misc::get_type(other_vec)] & 0xFu;
+            check_count += select(0u, other_bounds_count * this_bounds_count, check_proximity(this_vector, other_vec));
         }
     }
 
     for (var index = chunk_offsets[this_chunk]; index < global_id.x; index++) {
         let other_vec = entities[index];
         let other_bounds_count = entity_data[misc::get_type(other_vec)] & 0xFu;
-        check_count += select(0u, other_bounds_count * this_bounds_count, check_broad(this_vector, other_vec));
+        check_count += select(0u, other_bounds_count * this_bounds_count, check_proximity(this_vector, other_vec));
     }
                          
     collision_pair_prefix[global_id.x] = select(0u, check_count, check_count > 1);
@@ -190,7 +192,7 @@ var<private> rolling_index:u32;
     let this_chunk = misc::get_chunk(this_vector);
     let this_bounds_count = misc::get_bounds_count(&entity_data, this_vector);
 
-    if (check_broad(this_vector, player)) {
+    if (check_proximity(this_vector, player)) {
         let player_bounds_count = misc::get_bounds_count(&entity_data, player);
         load_collision_pair_index(
             global_id.x, 0x00FFFFFFu,
@@ -207,7 +209,7 @@ var<private> rolling_index:u32;
         for (var index = chunk_start; index < chunk_end; index++) {
             let other_vec = entities[index];
 
-            if (check_broad(this_vector, other_vec)) {
+            if (check_proximity(this_vector, other_vec)) {
                 let other_bounds_count = misc::get_bounds_count(&entity_data, other_vec);
                 load_collision_pair_index(
                     global_id.x, index,
@@ -221,7 +223,7 @@ var<private> rolling_index:u32;
     for (var index = chunk_offsets[this_chunk]; index < global_id.x; index++) {
         let other_vec = entities[index];
 
-        if (check_broad(this_vector, other_vec)) {
+        if (check_proximity(this_vector, other_vec)) {
             let other_bounds_count = misc::get_bounds_count(&entity_data, other_vec);
             load_collision_pair_index(
                 global_id.x, index,
